@@ -183,13 +183,13 @@ function Isosceles() {
 
       <Aux a={A3} b={D3} at={1} tone="amber" extend={6} w={2.6} />
       <RA v={D3} a={A3} b={C3} at={1} tone="amber" />
-      <Ticks a={B3} b={D3} at={1} n={2} tone="amber" size={6} />
-      <Ticks a={D3} b={C3} at={1} n={2} tone="amber" size={6} />
+      <Ticks a={B3} b={D3} at={2} n={2} tone="amber" size={6} />
+      <Ticks a={D3} b={C3} at={2} n={2} tone="amber" size={6} />
 
-      <Morph at={2} from="scaleX(1)" to="scaleX(-1)" origin={`${D3[0]}px 0px`} dur={1.2} opacity={0.55}>
+      <Morph at={3} from="scaleX(1)" to="scaleX(-1)" origin={`${D3[0]}px 0px`} dur={1.2} opacity={0.55}>
         <Poly points={[A3, B3, D3]} tone="coral" w={1.6} fill="rgba(244,85,61,0.12)" />
       </Morph>
-      <Label p={P(D3[0] + 16, 300)} at={2} size={11} mono italic={false} tone="coral">
+      <Label p={P(D3[0] + 16, 300)} at={3} size={11} mono italic={false} tone="coral">
         對摺 fold
       </Label>
 
@@ -212,7 +212,7 @@ const isosceles: Scene = {
   id: "isosceles",
   title: "Base angles of an isosceles triangle",
   zh: "等腰三角形底角",
-  caption: "沿對稱軸對摺，兩底角重合",
+  caption: "沿 AD 對摺，兩底角重合",
   steps: [
     {
       title: "給定等腰三角形",
@@ -220,19 +220,21 @@ const isosceles: Scene = {
       note: "等邊對等角：兩條等長的邊所對的角相等。",
     },
     {
-      title: "作對稱軸",
-      statement: "由 A 作 AD ⊥ BC，垂足為 D。由對稱可知 D 是 BC 的中點。",
+      title: "作垂線 AD",
+      statement: "由 A 作 AD ⊥ BC，垂足為 D。",
       reason: "construction",
+      note: "AD 是頂角 A 到對邊 BC 的垂線。",
     },
     {
-      title: "沿 AD 對摺",
-      statement: "把 △ABD 沿 AD 對摺，因為 AB = AC、BD = DC、AD 共用，B 與 C 完全重合。",
-      note: "對摺就是一個反射變換，保持所有長度與角度。",
+      title: "RHS 全等",
+      statement: "在 △ABD 與 △ACD 中：AB = AC（已知）、AD 共用、∠ADB = ∠ADC = 90°，所以 △ABD ≅ △ACD（RHS）。",
+      reason: "RHS",
+      note: "由全等得 BD = DC，所以 D 是 BC 的中點。",
     },
     {
       title: "比較底角",
-      statement: "B 與 C 重合，所以 ∠B 與 ∠C 也重合：∠B = ∠C。",
-      reason: "base ∠s, isos. Δ",
+      statement: "由全等得 ∠B = ∠C（對應角相等）。沿 AD 對摺，兩底角亦完全重合。",
+      reason: "corr. ∠s, ≅Δs",
     },
     {
       title: "結論",

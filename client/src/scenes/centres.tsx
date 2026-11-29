@@ -232,7 +232,7 @@ function Incentre() {
 
       <Circle c={I} r={IR} at={6} tone="blue" w={1.8} />
       <Label p={P(380, 596)} at={6} size={20} tone="ink">
-        distance to AB = BC = CA
+        IP = IQ = IR（到三邊等距）
       </Label>
       <Point p={P_BC} label="P" at={5} dx={0} dy={18} anchor="middle" r={2.6} tone="amber" />
       <Point p={P_CA} label="Q" at={5} dx={12} dy={0} r={2.6} tone="amber" />

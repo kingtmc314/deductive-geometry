@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { P, intersect, mid, regularPolygon } from "@/lib/geo";
+import { P, add, intersect, mid, mul, regularPolygon, unit } from "@/lib/geo";
 import { StepContext } from "@/components/geo/StepContext";
 import {
   AngleArc,
@@ -114,8 +114,8 @@ function QParallel2() {
       <Seg a={PE} b={PF} />
       <Par a={P(30, 52)} b={P(70, 52)} n={1} size={7} />
       <Par a={P(30, 150)} b={P(70, 150)} n={1} size={7} />
-      <AngleArc v={PP} a={P(PP[0], 52)} b={PB} r={26} tone="coral" label="3x−10°" labelR={58} />
-      <AngleArc v={PQ} a={P(PQ[0], 150)} b={PD} r={26} tone="blue" label="2x+20°" labelR={58} />
+      <AngleArc v={PP} a={PE} b={PB} r={26} tone="coral" label="3x−10°" labelR={58} />
+      <AngleArc v={PQ} a={PP} b={PD} r={26} tone="blue" label="2x+20°" labelR={58} />
       <Point p={PA} label="A" dx={-6} dy={10} anchor="end" />
       <Point p={PB} label="B" dx={6} dy={10} />
       <Point p={PC} label="C" dx={-6} dy={12} anchor="end" />
@@ -186,7 +186,7 @@ function QCongruent2() {
     <QFrame>
       <Poly points={[P(40, 36), P(20, 160), P(140, 150)]} />
       <Poly points={[P(210, 40), P(190, 164), P(310, 154)]} tone="coral" />
-      <Label p={P(78, 96)} size={13} mono italic={false} tone="ink">
+      <Label p={P(24, 96)} size={13} mono italic={false} tone="ink">
         7
       </Label>
       <Label p={P(80, 162)} size={13} mono italic={false} tone="ink">
@@ -195,7 +195,7 @@ function QCongruent2() {
       <Label p={P(44, 62)} size={13} mono italic={false} tone="coral">
         50°
       </Label>
-      <Label p={P(246, 100)} size={13} mono italic={false} tone="coral">
+      <Label p={P(256, 172)} size={13} mono italic={false} tone="coral">
         ?
       </Label>
       <Point p={P(40, 36)} label="A" dx={-4} dy={-8} anchor="end" />
@@ -215,13 +215,13 @@ function QSimilar1() {
     <QFrame>
       <Poly points={[P(34, 44), P(20, 160), P(120, 152)]} />
       <Poly points={[P(206, 30), P(186, 172), P(314, 160)]} tone="coral" />
-      <Label p={P(66, 100)} size={13} mono italic={false} tone="ink">
+      <Label p={P(22, 100)} size={13} mono italic={false} tone="ink">
         4
       </Label>
       <Label p={P(66, 164)} size={13} mono italic={false} tone="ink">
         6
       </Label>
-      <Label p={P(240, 92)} size={13} mono italic={false} tone="coral">
+      <Label p={P(186, 96)} size={13} mono italic={false} tone="coral">
         6
       </Label>
       <Label p={P(246, 176)} size={13} mono italic={false} tone="coral">
@@ -403,14 +403,15 @@ function QPolygon1() {
 }
 
 function QPolygon2() {
-  const pts = regularPolygon(6, 170, 100, 76);
+  const pts = regularPolygon(15, 170, 100, 76);
   const v = pts[0];
-  const prev = pts[5];
+  const prev = pts[14];
+  const ext = add(v, mul(unit(prev, v), 30));
   return (
     <QFrame>
       <Poly points={pts} />
-      <Seg a={prev} b={P(prev[0], prev[1] - 34)} tone="amber" w={1.6} dash="6 4" />
-      <AngleArc v={v} a={P(prev[0], prev[1] - 34)} b={pts[1]} r={26} tone="coral" label="24°" labelR={44} />
+      <Seg a={v} b={ext} tone="amber" w={1.6} dash="6 4" />
+      <AngleArc v={v} a={ext} b={pts[1]} r={22} tone="coral" label="24°" labelR={40} />
       <Label p={P(170, 190)} size={12} mono italic={false} tone="ink">
         regular n-gon · n = ?
       </Label>
@@ -442,11 +443,11 @@ export const QUIZZES: Record<string, Quiz[]> = {
   parallel: [
     {
       id: "par-1",
-      prompt: "AB // CD，截線 XY 與兩線交於 P、Q。若 ∠BPX = 68°，求 ∠DQP。",
+      prompt: "AB // CD，截線 XY 與兩線交於 X、Y。若 ∠BXY = 68°，求 ∠DYX。",
       options: ["68°", "102°", "112°", "122°"],
       answer: 2,
       explanation:
-        "∠BPX 與 ∠DQP 是同旁內角（都在截線同一側、兩平行線之間），同旁內角互補：∠DQP = 180° − 68° = 112°。（int. ∠s, AB // CD）",
+        "∠BXY 與 ∠DYX 是同旁內角（都在截線同一側、兩平行線之間），同旁內角互補：∠DYX = 180° − 68° = 112°。（int. ∠s, AB // CD）",
       Figure: QParallel1,
     },
     {

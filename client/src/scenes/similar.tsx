@@ -16,8 +16,8 @@ import {
 const A = P(380, 90);
 const B = P(260, 360);
 const C = P(470, 360);
-const D = P(211, 470);
-const E = P(507, 470);
+const D = P(212, 468);
+const E = P(506, 468);
 
 function AAA() {
   return (

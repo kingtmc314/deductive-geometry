@@ -162,14 +162,15 @@ const rhombus: Scene = {
     },
     {
       title: "SSS 全等",
-      statement: "△ABC ≅ △ADC，因為 AB = AD、BC = DC、AC = AC。",
+      statement: "△ABC ≅ △ADC（SSS：AB = AD、BC = DC、AC 共用），所以 ∠BAC = ∠DAC，即 AC 平分 ∠A。",
       reason: "SSS",
-      note: "由全等得 ∠BAC = ∠DAC，即 AC 平分 ∠A。",
+      note: "由對應角相等，AC 亦平分 ∠C。",
     },
     {
-      title: "角平分線",
-      statement: "同理，AC 平分 ∠C；BD 平分 ∠B 與 ∠D。",
+      title: "另一條對角線",
+      statement: "同理，△ABD ≅ △CBD（SSS：AB = CB、AD = CD、BD 共用），所以 BD 平分 ∠B 與 ∠D。",
       reason: "corr. ∠s, ≅Δs",
+      note: "這裡用了兩次 SSS 全等：△ABC ≅ △ADC 與 △ABD ≅ △CBD。",
     },
     {
       title: "垂直與平分",
