@@ -1,9 +1,8 @@
-import { P, arcPath, mid, type Pt } from "@/lib/geo";
+import { P, mid, type Pt } from "@/lib/geo";
 import type { Scene, SceneValues } from "@/lib/scenes";
 import { DragPoint } from "@/components/geo/DragPoint";
 import {
   AngleArc,
-  Arc,
   Aux,
   Label,
   Morph,
@@ -50,11 +49,10 @@ function AngleSum({ values, onChange }: { values?: SceneValues; onChange?: (p: S
       <Aux a={D} b={E} at={2} tone="amber" label="DE // AB" labelAt={0.16} labelDy={-12} />
       <AngleArc v={C} a={D} b={ASUM_A} r={r * 0.66} at={3} tone="coral" label="a" />
       <AngleArc v={C} a={ASUM_B} b={E} r={r * 0.66} at={4} tone="blue" label="b" />
-      <Arc d={arcPath(C, r, 180, 180)} at={5} tone="mint" w={1.5} />
       <Label p={P(380, 486)} at={5} size={24} tone="ink">
         {`${a}° + ${b}° + ${c}° = 180°`}
       </Label>
-      <Label p={P(cx + 22, cy - 2)} at={0} size={10} mono tone="ink" anchor="start">
+      <Label p={P(cx, cy - 34)} at={0} size={10} mono tone="ink">
         拖動
       </Label>
       <Point p={ASUM_A} label="A" at={0} dx={-12} dy={8} anchor="end" />
@@ -77,8 +75,8 @@ const angleSum: Scene = {
   zh: "三角形內角和",
   caption: "把三個角搬到同一條直線上",
   params: [
-    { id: "cx", label: "C 的 x", min: 300, max: 550, value: 430, hidden: true },
-    { id: "cy", label: "C 的 y", min: 90, max: 340, value: 150, hidden: true },
+    { id: "cx", label: "C 水平位置", min: 300, max: 550, value: 430 },
+    { id: "cy", label: "C 高度", min: 90, max: 340, value: 150 },
   ],
   steps: [
     {
@@ -137,10 +135,17 @@ const angleSum: Scene = {
 
 const A2 = P(220, 380);
 const B2 = P(560, 380);
-const C2 = P(400, 150);
 const D2 = P(690, 380);
 
-function ExteriorAngle() {
+function ExteriorAngle({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const ang = clampN(values?.ang ?? 62, 35, 110);
+  const C2: Pt = [
+    A2[0] + 270 * Math.cos((ang * Math.PI) / 180),
+    A2[1] - 270 * Math.sin((ang * Math.PI) / 180),
+  ];
+  const bAngle = Math.round(angleAt(B2, A2, C2));
+  const x = 180 - bAngle;
+  const c = 180 - ang - bAngle;
   return (
     <>
       <Poly points={[A2, B2, C2]} />
@@ -149,22 +154,34 @@ function ExteriorAngle() {
       <AngleArc v={B2} a={C2} b={D2} r={62} at={1} tone="coral" label="x" />
       <AngleArc v={A2} a={B2} b={C2} r={48} at={2} tone="blue" label="a" />
       <AngleArc v={C2} a={A2} b={B2} r={48} at={2} tone="mint" label="c" />
-      <AngleArc v={B2} a={A2} b={C2} r={40} at={3} tone="violet" label="180°−x" labelR={62} />
+      <AngleArc v={B2} a={A2} b={C2} r={40} at={3} tone="violet" label={`${bAngle}°`} labelR={62} />
 
       <Label p={P(52, 62)} at={3} size={13} anchor="start" mono italic={false} tone="violet">
         ∠ABC = 180° − x
       </Label>
       <Label p={P(52, 88)} at={4} size={13} anchor="start" mono italic={false} tone="ink">
-        a + c + (180° − x) = 180°
+        {`${ang}° + ${c}° + (180° − ${x}°) = 180°`}
       </Label>
       <Label p={P(380, 482)} at={5} size={25} tone="coral">
-        x = a + c
+        {`x = ${ang}° + ${c}° = ${x}°`}
       </Label>
 
       <Point p={A2} label="A" at={0} dx={-12} dy={8} anchor="end" />
       <Point p={B2} label="B" at={0} dx={-6} dy={20} anchor="middle" />
       <Point p={C2} label="C" at={0} dx={0} dy={-16} anchor="middle" />
       <Point p={D2} label="D" at={1} dx={12} dy={8} />
+      <Label p={P(C2[0] + 16, C2[1] + 4)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
+      <DragPoint
+        p={C2}
+        label=""
+        r={11}
+        onDrag={(x2, y2) => {
+          const next = (Math.atan2(A2[1] - y2, x2 - A2[0]) * 180) / Math.PI;
+          onChange?.({ ang: clampN(Math.round(next), 35, 110) });
+        }}
+      />
     </>
   );
 }
@@ -174,33 +191,59 @@ const exteriorAngle: Scene = {
   title: "Exterior angle of a triangle",
   zh: "三角形外角",
   caption: "外角等於兩個內對角之和",
+  params: [{ id: "ang", label: "∠A", min: 35, max: 110, value: 62, unit: "°" }],
   steps: [
     {
       title: "給定三角形",
-      statement: "在 △ABC 中，把邊 AB 延長至 D，形成外角 ∠CBD。",
+      statement: "在 △ABC 中，把邊 AB 延長至 D，形成外角 ∠CBD。拖動 C 可改變三角形形狀。",
     },
     {
       title: "標示外角",
-      statement: "設外角 ∠CBD = x。",
+      statement: (v) => {
+        const ang = Math.round(v.ang ?? 62);
+        const C: Pt = [A2[0] + 270 * Math.cos((ang * Math.PI) / 180), A2[1] - 270 * Math.sin((ang * Math.PI) / 180)];
+        const bAngle = Math.round(angleAt(B2, A2, C));
+        return `設外角 ∠CBD = x = ${180 - bAngle}°。`;
+      },
       note: "外角是三角形一邊與另一邊延長線所夾的角。",
     },
     {
       title: "兩個內對角",
-      statement: "設 ∠A = a、∠C = c，它們是與外角相對的兩個內角。",
+      statement: (v) => {
+        const ang = Math.round(v.ang ?? 62);
+        const C: Pt = [A2[0] + 270 * Math.cos((ang * Math.PI) / 180), A2[1] - 270 * Math.sin((ang * Math.PI) / 180)];
+        const bAngle = Math.round(angleAt(B2, A2, C));
+        return `設 ∠A = a = ${ang}°、∠C = c = ${180 - ang - bAngle}°，它們是與外角相對的兩個內角。`;
+      },
     },
     {
       title: "直線上的鄰角",
-      statement: "A、B、D 成一直線，所以 ∠ABC = 180° − x。",
+      statement: (v) => {
+        const ang = Math.round(v.ang ?? 62);
+        const C: Pt = [A2[0] + 270 * Math.cos((ang * Math.PI) / 180), A2[1] - 270 * Math.sin((ang * Math.PI) / 180)];
+        const bAngle = Math.round(angleAt(B2, A2, C));
+        return `A、B、D 成一直線，所以 ∠ABC = 180° − ${180 - bAngle}° = ${bAngle}°。`;
+      },
       reason: "adj. ∠s on st. line",
     },
     {
       title: "三角形內角和",
-      statement: "在 △ABC 中：a + c + (180° − x) = 180°。",
+      statement: (v) => {
+        const ang = Math.round(v.ang ?? 62);
+        const C: Pt = [A2[0] + 270 * Math.cos((ang * Math.PI) / 180), A2[1] - 270 * Math.sin((ang * Math.PI) / 180)];
+        const bAngle = Math.round(angleAt(B2, A2, C));
+        return `在 △ABC 中：${ang}° + ${180 - ang - bAngle}° + ${bAngle}° = 180°。`;
+      },
       reason: "∠ sum of Δ",
     },
     {
       title: "化簡",
-      statement: "兩邊消去 180°，移項得 x = a + c。外角等於兩個內對角之和。",
+      statement: (v) => {
+        const ang = Math.round(v.ang ?? 62);
+        const C: Pt = [A2[0] + 270 * Math.cos((ang * Math.PI) / 180), A2[1] - 270 * Math.sin((ang * Math.PI) / 180)];
+        const bAngle = Math.round(angleAt(B2, A2, C));
+        return `兩邊消去 180°，移項得 x = ${ang}° + ${180 - ang - bAngle}° = ${180 - bAngle}°。外角等於兩個內對角之和。`;
+      },
       reason: "ext. ∠ of Δ",
     },
   ],
@@ -209,12 +252,15 @@ const exteriorAngle: Scene = {
 
 /* ------------------------------------------------------------------ 3. isosceles */
 
-const A3 = P(380, 120);
 const B3 = P(230, 400);
 const C3 = P(530, 400);
-const D3 = mid(B3, C3);
 
-function Isosceles() {
+function Isosceles({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const apex = clampN(values?.apex ?? 70, 50, 120);
+  const h = 150 / Math.tan((apex * Math.PI) / 360);
+  const A3: Pt = [380, 400 - h];
+  const D3 = mid(B3, C3);
+  const base = (180 - apex) / 2;
   return (
     <>
       <Poly points={[A3, B3, C3]} />
@@ -229,7 +275,7 @@ function Isosceles() {
       <Morph at={3} from="scaleX(1)" to="scaleX(-1)" origin={`${D3[0]}px 0px`} dur={1.2} opacity={0.55}>
         <Poly points={[A3, B3, D3]} tone="coral" w={1.6} fill="rgba(244,85,61,0.12)" />
       </Morph>
-      <Label p={P(D3[0] + 16, 300)} at={3} size={11} mono italic={false} tone="coral">
+      <Label p={P(D3[0] + 16, 450)} at={3} size={11} mono italic={false} tone="coral">
         對摺 fold
       </Label>
 
@@ -237,13 +283,25 @@ function Isosceles() {
       <AngleArc v={C3} a={A3} b={B3} r={44} at={3} tone="mint" label="b" double />
 
       <Label p={P(380, 478)} at={4} size={24} tone="ink">
-        ∠B = ∠C
+        {`∠B = ∠C = ${base.toFixed(1)}°`}
       </Label>
 
       <Point p={A3} label="A" at={0} dx={0} dy={-16} anchor="middle" />
       <Point p={B3} label="B" at={0} dx={-12} dy={8} anchor="end" />
       <Point p={C3} label="C" at={0} dx={12} dy={8} />
       <Point p={D3} label="D" at={1} dx={0} dy={20} anchor="middle" />
+      <Label p={P(A3[0] + 16, A3[1] + 4)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
+      <DragPoint
+        p={A3}
+        label=""
+        r={11}
+        onDrag={(x, y) => {
+          const next = (2 * Math.atan2(150, 400 - y) * 180) / Math.PI;
+          onChange?.({ apex: clampN(Math.round(next), 50, 120) });
+        }}
+      />
     </>
   );
 }
@@ -253,10 +311,11 @@ const isosceles: Scene = {
   title: "Base angles of an isosceles triangle",
   zh: "等腰三角形底角",
   caption: "沿 AD 對摺，兩底角重合",
+  params: [{ id: "apex", label: "頂角 ∠A", min: 50, max: 120, value: 70, unit: "°" }],
   steps: [
     {
       title: "給定等腰三角形",
-      statement: "在 △ABC 中，AB = AC（以相同刻度標示）。",
+      statement: "在 △ABC 中，AB = AC（以相同刻度標示）。上下拖動 A 或拉動滑桿，三角形會保持等腰。",
       note: "等邊對等角：兩條等長的邊所對的角相等。",
     },
     {
@@ -273,7 +332,10 @@ const isosceles: Scene = {
     },
     {
       title: "比較底角",
-      statement: "由全等得 ∠B = ∠C（對應角相等）。沿 AD 對摺，兩底角亦完全重合。",
+      statement: (v) => {
+        const apex = Math.round(v.apex ?? 70);
+        return `由全等得 ∠B = ∠C = ${((180 - apex) / 2).toFixed(1)}°（對應角相等）。沿 AD 對摺，兩底角亦完全重合。`;
+      },
       reason: "corr. ∠s, ≅Δs",
     },
     {

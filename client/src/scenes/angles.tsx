@@ -1,16 +1,25 @@
-import { P, arcPath, intersect } from "@/lib/geo";
+import { P, angleOf, arcPath, rad } from "@/lib/geo";
 import type { Scene, SceneValues } from "@/lib/scenes";
 import { DragPoint } from "@/components/geo/DragPoint";
 import { AngleArc, Arc, Circle, Label, Point, Seg } from "@/components/geo/primitives";
 
+const clampN = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const ray = (o: readonly [number, number], degrees: number, len: number): [number, number] => [
+  o[0] + len * Math.cos(rad(degrees)),
+  o[1] + len * Math.sin(rad(degrees)),
+];
+
 /* ------------------------------------------------------------------ 1. at a point */
 
 const O1 = P(380, 300);
-const A1 = P(380, 86);
-const B1 = P(636, 372);
-const C1 = P(150, 398);
 
-function AtAPoint() {
+function AtAPoint({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const a = clampN(values?.a ?? 120, 40, 170);
+  const b = clampN(values?.b ?? 130, 40, 170);
+  const c = 360 - a - b;
+  const A1 = ray(O1, 90, 214);
+  const B1 = ray(O1, 90 - a, 214);
+  const C1 = ray(O1, 90 - a - b, 214);
   return (
     <>
       <Seg a={O1} b={A1} />
@@ -22,14 +31,34 @@ function AtAPoint() {
       <AngleArc v={O1} a={C1} b={A1} r={64} at={3} tone="mint" label="c" />
 
       <Circle c={O1} r={96} at={4} tone="blue" w={1.3} dash="3 7" opacity={0.8} />
-      <Label p={P(380, 476)} at={4} size={25} tone="ink">
-        a + b + c = 360°
+      <Label p={P(380, 42)} at={4} size={24} tone="ink" anchor="middle">
+        {`${a}° + ${b}° + ${c}° = 360°`}
       </Label>
 
+      <Label p={P(B1[0] + 30, B1[1] + 2)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
+      <Label p={P(C1[0] - 30, C1[1] + 2)} at={0} size={10} mono tone="ink" anchor="end">
+        拖動
+      </Label>
       <Point p={O1} label="O" at={0} dx={10} dy={16} />
       <Point p={A1} label="A" at={0} dx={0} dy={-14} anchor="middle" />
       <Point p={B1} label="B" at={0} dx={13} dy={6} />
       <Point p={C1} label="C" at={0} dx={-13} dy={6} anchor="end" />
+      <DragPoint
+        p={B1}
+        label=""
+        r={11}
+        onDrag={(x, y) => onChange?.({ a: clampN(Math.round(90 - angleOf(O1, [x, y])), 40, 170) })}
+      />
+      <DragPoint
+        p={C1}
+        label=""
+        r={11}
+        onDrag={(x, y) =>
+          onChange?.({ b: clampN(Math.round(90 - a - angleOf(O1, [x, y])), 40, 170) })
+        }
+      />
     </>
   );
 }
@@ -39,21 +68,33 @@ const atAPoint: Scene = {
   title: "Angles at a point",
   zh: "同頂角之和",
   caption: "三條射線把一周鋪滿",
+  params: [
+    { id: "a", label: "∠AOB", min: 40, max: 170, value: 120, unit: "°" },
+    { id: "b", label: "∠BOC", min: 40, max: 170, value: 130, unit: "°" },
+  ],
   steps: [
     {
       title: "給定圖形",
-      statement: "三條射線 OA、OB、OC 由同一點 O 引出，把 O 點四周分成三個角。",
+      statement: "三條射線 OA、OB、OC 由同一點 O 引出，把 O 點四周分成三個角。拖動 B 或 C 可改變角度。",
     },
     {
       title: "第一個角",
-      statement: "設 ∠AOB = a。",
+      statement: (v) => `設 ∠AOB = a = ${Math.round(v.a ?? 120)}°。`,
       note: "角的大小與射線長短無關，只取決於張開的程度。",
     },
-    { title: "第二個角", statement: "設 ∠BOC = b。" },
-    { title: "第三個角", statement: "設 ∠COA = c。" },
+    { title: "第二個角", statement: (v) => `設 ∠BOC = b = ${Math.round(v.b ?? 130)}°。` },
+    {
+      title: "第三個角",
+      statement: (v) =>
+        `設 ∠COA = c = ${360 - Math.round(v.a ?? 120) - Math.round(v.b ?? 130)}°。`,
+    },
     {
       title: "鋪滿一周",
-      statement: "三個角首尾相接，恰好鋪滿 O 點一周，所以 a + b + c = 360°。",
+      statement: (v) => {
+        const a = Math.round(v.a ?? 120);
+        const b = Math.round(v.b ?? 130);
+        return `三個角首尾相接，恰好鋪滿 O 點一周，所以 ${a}° + ${b}° + ${360 - a - b}° = 360°。`;
+      },
       reason: "∠s at a pt.",
     },
   ],
@@ -136,13 +177,15 @@ const straightLine: Scene = {
 };
 /* ------------------------------------------------------------------ 3. vertically opposite */
 
-const A3 = P(120, 118);
-const B3 = P(650, 408);
-const C3 = P(142, 430);
-const D3 = P(620, 88);
-const O3 = intersect(A3, B3, C3, D3);
+const O3 = P(380, 272);
 
-function VerticallyOpposite() {
+function VerticallyOpposite({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const a = clampN(values?.a ?? 62, 25, 155);
+  const A3 = ray(O3, 160, 268);
+  const B3 = ray(O3, -20, 268);
+  const C3 = ray(O3, 160 + a, 250);
+  const D3 = ray(O3, 340 + a, 250);
+  const c = 180 - a;
   return (
     <>
       <Seg a={A3} b={B3} />
@@ -153,13 +196,13 @@ function VerticallyOpposite() {
       <AngleArc v={O3} a={A3} b={D3} r={70} at={3} tone="mint" label="c" />
 
       <Label p={P(46, 462)} at={3} size={15} anchor="start" tone="mint" italic={false} mono>
-        a + c = 180°
+        {`a + c = ${a}° + ${c}° = 180°`}
       </Label>
       <Label p={P(46, 488)} at={4} size={15} anchor="start" tone="blue" italic={false} mono>
-        b + c = 180°
+        {`b + c = ${a}° + ${c}° = 180°`}
       </Label>
       <Label p={P(706, 462)} at={5} size={22} anchor="end" tone="coral">
-        a = b
+        {`a = b = ${a}°`}
       </Label>
 
       <Point p={O3} label="O" at={0} dx={8} dy={18} />
@@ -167,6 +210,19 @@ function VerticallyOpposite() {
       <Point p={B3} label="B" at={0} dx={12} dy={6} />
       <Point p={C3} label="C" at={0} dx={-12} dy={8} anchor="end" />
       <Point p={D3} label="D" at={0} dx={12} dy={-6} />
+      <Label p={P(C3[0] - 18, C3[1] + 24)} at={0} size={10} mono tone="ink" anchor="end">
+        拖動
+      </Label>
+      <DragPoint
+        p={C3}
+        label=""
+        r={11}
+        onDrag={(x, y) => {
+          const raw = angleOf(O3, [x, y]) - 160;
+          const next = ((raw % 360) + 360) % 360;
+          onChange?.({ a: clampN(Math.round(next), 25, 155) });
+        }}
+      />
     </>
   );
 }
@@ -176,29 +232,37 @@ const verticallyOpposite: Scene = {
   title: "Vertically opposite angles",
   zh: "對頂角",
   caption: "兩條直線相交，對面的角相等",
+  params: [{ id: "a", label: "∠AOC", min: 25, max: 155, value: 62, unit: "°" }],
   steps: [
     {
       title: "給定圖形",
-      statement: "直線 AB 與 CD 相交於 O，形成四個角。",
+      statement: "直線 AB 與 CD 相交於 O，形成四個角。拖動 C，兩條直線的夾角會即時改變。",
     },
     {
       title: "一對對頂角",
-      statement: "設 ∠AOC = a。它與 ∠BOD 位於 O 的兩側，稱為一對對頂角。",
+      statement: (v) => `設 ∠AOC = a = ${Math.round(v.a ?? 62)}°。它與 ∠BOD 位於 O 的兩側，稱為一對對頂角。`,
     },
-    { title: "另一個", statement: "設 ∠BOD = b。" },
+    { title: "另一個", statement: (v) => `設 ∠BOD = b = ${Math.round(v.a ?? 62)}°。` },
     {
       title: "用平角連結",
-      statement: "∠AOD = c。因為 CD 是直線，a + c = 180°。",
+      statement: (v) => {
+        const a = Math.round(v.a ?? 62);
+        return `∠AOD = c = ${180 - a}°。因為 CD 是直線，${a}° + ${180 - a}° = 180°。`;
+      },
       reason: "adj. ∠s on st. line",
     },
     {
       title: "再數一次",
-      statement: "因為 AB 是直線，b + c = 180°。",
+      statement: (v) => {
+        const a = Math.round(v.a ?? 62);
+        return `因為 AB 是直線，${a}° + ${180 - a}° = 180°。`;
+      },
       reason: "adj. ∠s on st. line",
     },
     {
       title: "比較兩式",
-      statement: "兩式都等於 180°，相減得 a = b。對頂角相等。",
+      statement: (v) =>
+        `兩式都等於 180°，相減得 a = b = ${Math.round(v.a ?? 62)}°。對頂角相等。`,
       reason: "vert. opp. ∠s",
       note: "這是「同一個補角」的技巧：a 與 b 都是 c 的補角。",
     },

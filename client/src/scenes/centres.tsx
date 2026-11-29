@@ -1,5 +1,6 @@
-import { P, add, footOfPerp, intersect, mid, mul, perp, unit, type Pt } from "@/lib/geo";
-import type { Scene } from "@/lib/scenes";
+import { P, add, dist, footOfPerp, intersect, mid, mul, perp, unit, type Pt } from "@/lib/geo";
+import type { Scene, SceneValues } from "@/lib/scenes";
+import { DragPoint } from "@/components/geo/DragPoint";
 import {
   AngleArc,
   Aux,
@@ -12,31 +13,117 @@ import {
   Ticks,
 } from "@/components/geo/primitives";
 
-const A = P(380, 110);
-const B = P(160, 420);
-const C = P(620, 420);
-const D = mid(B, C);
-const E = mid(A, C);
-const F = mid(A, B);
-
-const G = P(386.67, 316.67);
-const O = P(390, 350.16);
-const R = 240.37;
-const I = P(384.04, 304.27);
-const IR = 115.73;
-const H = P(380, 249.68);
-
 const VIEWBOX = "0 0 760 620";
+const clampN = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-function bisector(a: Pt, b: Pt, len = 320): [Pt, Pt] {
+function bisector(a: Pt, b: Pt, len = 420): [Pt, Pt] {
   const m = mid(a, b);
   const n = perp(unit(a, b));
   return [add(m, mul(n, len)), add(m, mul(n, -len))];
 }
 
+/** Everything the five centre scenes need, recomputed from three vertices. */
+function solveTri(A: Pt, B: Pt, C: Pt) {
+  const D = mid(B, C);
+  const E = mid(C, A);
+  const F = mid(A, B);
+  const G: Pt = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
+
+  const pbBC = bisector(B, C);
+  const pbCA = bisector(C, A);
+  const O = intersect(pbBC[0], pbBC[1], pbCA[0], pbCA[1]);
+  const R = dist(O, A);
+
+  const a = dist(B, C);
+  const b = dist(C, A);
+  const c = dist(A, B);
+  const per = a + b + c;
+  const I: Pt = [
+    (a * A[0] + b * B[0] + c * C[0]) / per,
+    (a * A[1] + b * B[1] + c * C[1]) / per,
+  ];
+  const IR =
+    Math.abs((B[0] - I[0]) * (C[1] - I[1]) - (B[1] - I[1]) * (C[0] - I[0])) / a;
+
+  const H: Pt = [A[0] + B[0] + C[0] - 2 * O[0], A[1] + B[1] + C[1] - 2 * O[1]];
+
+  return {
+    A,
+    B,
+    C,
+    D,
+    E,
+    F,
+    G,
+    O,
+    R,
+    I,
+    IR,
+    H,
+    PA: footOfPerp(A, B, C),
+    PB: footOfPerp(B, C, A),
+    PC: footOfPerp(C, A, B),
+    FA: intersect(A, I, B, C),
+    FB: intersect(B, I, C, A),
+    FC: intersect(C, I, A, B),
+  };
+}
+
+function triVerts(values?: SceneValues) {
+  const w = clampN(values?.w ?? 440, 300, 560);
+  const h = clampN(values?.h ?? 290, 100, 300);
+  const ax = clampN(values?.ax ?? 380, 130, 630);
+  return {
+    w,
+    h,
+    ax,
+    A: P(ax, 420 - h),
+    B: P(380 - w / 2, 420),
+    C: P(380 + w / 2, 420),
+  };
+}
+
+const baseParams = [
+  { id: "w", label: "底邊 BC", min: 300, max: 560, value: 440 },
+  { id: "h", label: "A 的高度", min: 100, max: 300, value: 290 },
+  { id: "ax", label: "A 的 x", min: 130, max: 630, value: 380, hidden: true },
+];
+
+function VertexHandles({
+  A,
+  B,
+  C,
+  onChange,
+}: {
+  A: Pt;
+  B: Pt;
+  C: Pt;
+  onChange?: (p: SceneValues) => void;
+}) {
+  return (
+    <>
+      <DragPoint
+        p={A}
+        label=""
+        r={12}
+        onDrag={(x, y) =>
+          onChange?.({
+            ax: clampN(Math.round(x), 130, 630),
+            h: clampN(Math.round(420 - y), 100, 300),
+          })
+        }
+      />
+      <DragPoint p={B} label="" r={11} onDrag={(x) => onChange?.({ w: clampN(Math.round(2 * (380 - x)), 300, 560) })} />
+      <DragPoint p={C} label="" r={11} onDrag={(x) => onChange?.({ w: clampN(Math.round(2 * (x - 380)), 300, 560) })} />
+    </>
+  );
+}
+
 /* ------------------------------------------------------------------ centroid */
 
-function Centroid() {
+function Centroid({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const { A, B, C } = triVerts(values);
+  const { D, E, F, G } = solveTri(A, B, C);
   return (
     <>
       <Poly points={[A, B, C]} />
@@ -55,22 +142,26 @@ function Centroid() {
 
       <Ticks a={A} b={G} at={5} n={2} tone="coral" size={8} />
       <Ticks a={G} b={D} at={5} n={1} tone="coral" size={8} />
-      <Label p={P(360, 214)} at={5} size={15} mono italic={false} tone="coral">
+      <Label p={P(G[0] - 20, G[1] - 46)} at={5} size={15} mono italic={false} tone="coral">
         2
       </Label>
-      <Label p={P(404, 372)} at={5} size={15} mono italic={false} tone="coral">
+      <Label p={P((G[0] + D[0]) / 2 + 12, (G[1] + D[1]) / 2)} at={5} size={15} mono italic={false} tone="coral">
         1
       </Label>
       <Label p={P(380, 596)} at={5} size={21} tone="ink">
         AG : GD = 2 : 1
       </Label>
 
+      <Label p={P(A[0] + 16, A[1] + 4)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
       <Point p={A} label="A" at={0} dx={0} dy={-16} anchor="middle" />
       <Point p={B} label="B" at={0} dx={-12} dy={8} anchor="end" />
       <Point p={C} label="C" at={0} dx={12} dy={8} />
       <Point p={D} label="D" at={0} dx={0} dy={20} anchor="middle" />
       <Point p={E} label="E" at={0} dx={14} dy={-2} />
       <Point p={F} label="F" at={0} dx={-14} dy={-2} anchor="end" />
+      <VertexHandles A={A} B={B} C={C} onChange={onChange} />
     </>
   );
 }
@@ -81,6 +172,7 @@ const centroid: Scene = {
   zh: "重心",
   caption: "三條中線交於一點，把中線分成 2 : 1",
   viewBox: VIEWBOX,
+  params: baseParams,
   steps: [
     {
       title: "三邊中點",
@@ -89,7 +181,7 @@ const centroid: Scene = {
     {
       title: "第一條中線",
       statement: "連接 A 與 D，得中線 AD。",
-      note: "中線由頂點連到對邊的中點。",
+      note: "中線由頂點連到對邊的中點。拖動 A、B、C，三條中線會即時重算。",
     },
     { title: "第二條中線", statement: "連接 B 與 E，得中線 BE。" },
     { title: "第三條中線", statement: "連接 C 與 F，得中線 CF。" },
@@ -102,7 +194,7 @@ const centroid: Scene = {
       title: "2 : 1 的比例",
       statement: "重心把每條中線分成 2 : 1：AG : GD = BG : GE = CG : GF = 2 : 1。",
       reason: "prop. of centroid",
-      note: "換句話說，由頂點到重心的長度是整條中線的 2/3。",
+      note: "換句話說，由頂點到重心的長度是整條中線的 2/3。無論怎樣拖動頂點，比例都不變。",
     },
   ],
   Figure: Centroid,
@@ -110,11 +202,12 @@ const centroid: Scene = {
 
 /* ------------------------------------------------------------------ circumcentre */
 
-const PB_BC = bisector(B, C, 250);
-const PB_AC = bisector(A, C, 320);
-const PB_AB = bisector(A, B, 320);
-
-function Circumcentre() {
+function Circumcentre({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const { A, B, C } = triVerts(values);
+  const { D, E, F, O, R } = solveTri(A, B, C);
+  const pbBC = bisector(B, C);
+  const pbCA = bisector(C, A);
+  const pbAB = bisector(A, B);
   return (
     <>
       <Poly points={[A, B, C]} />
@@ -125,28 +218,35 @@ function Circumcentre() {
       <Ticks a={A} b={F} at={0} n={3} size={6} />
       <Ticks a={F} b={B} at={0} n={3} size={6} />
 
-      <Aux a={PB_BC[0]} b={PB_BC[1]} at={1} tone="amber" w={2.2} extend={0} />
-      <RA v={D} a={C} b={PB_BC[0]} at={1} tone="amber" size={11} />
-      <Aux a={PB_AC[0]} b={PB_AC[1]} at={2} tone="amber" w={2.2} extend={0} />
-      <RA v={E} a={C} b={PB_AC[0]} at={2} tone="amber" size={11} />
-      <Aux a={PB_AB[0]} b={PB_AB[1]} at={3} tone="amber" w={2.2} extend={0} />
-      <RA v={F} a={A} b={PB_AB[0]} at={3} tone="amber" size={11} />
+      <Aux a={pbBC[0]} b={pbBC[1]} at={1} tone="amber" w={2.2} extend={0} />
+      <RA v={D} a={C} b={pbBC[0]} at={1} tone="amber" size={11} />
+      <Aux a={pbCA[0]} b={pbCA[1]} at={2} tone="amber" w={2.2} extend={0} />
+      <RA v={E} a={C} b={pbCA[0]} at={2} tone="amber" size={11} />
+      <Aux a={pbAB[0]} b={pbAB[1]} at={3} tone="amber" w={2.2} extend={0} />
+      <RA v={F} a={A} b={pbAB[0]} at={3} tone="amber" size={11} />
 
       <Point p={O} at={4} tone="coral" r={5} pulse label="O" dx={16} dy={10} />
       <Circle c={O} r={R} at={5} tone="blue" w={1.8} />
       <Seg a={O} b={A} at={5} tone="coral" w={1.6} dash="6 5" />
       <Seg a={O} b={B} at={5} tone="coral" w={1.6} dash="6 5" />
       <Seg a={O} b={C} at={5} tone="coral" w={1.6} dash="6 5" />
-      <Label p={P(380, 596)} at={5} size={20} tone="ink">
+      <Label p={P(40, 578)} at={5} size={16} tone="ink" anchor="start">
         OA = OB = OC
       </Label>
+      <Label p={P(40, 602)} at={5} size={16} tone="coral" anchor="start">
+        {`= ${R.toFixed(1)}`}
+      </Label>
 
+      <Label p={P(A[0] + 16, A[1] + 4)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
       <Point p={A} label="A" at={0} dx={0} dy={-16} anchor="middle" />
       <Point p={B} label="B" at={0} dx={-12} dy={8} anchor="end" />
       <Point p={C} label="C" at={0} dx={12} dy={8} />
       <Point p={D} label="D" at={0} dx={0} dy={20} anchor="middle" />
       <Point p={E} label="E" at={0} dx={14} dy={-2} />
       <Point p={F} label="F" at={0} dx={-14} dy={-2} anchor="end" />
+      <VertexHandles A={A} B={B} C={C} onChange={onChange} />
     </>
   );
 }
@@ -157,6 +257,9 @@ const circumcentre: Scene = {
   zh: "外心",
   caption: "三條垂直平分線交於一點，到三頂點等距",
   viewBox: VIEWBOX,
+  params: baseParams.map((p) =>
+    p.id === "w" ? { ...p, max: 480 } : p.id === "h" ? { ...p, min: 220 } : p,
+  ),
   steps: [
     {
       title: "三邊中點",
@@ -166,7 +269,7 @@ const circumcentre: Scene = {
       title: "BC 的垂直平分線",
       statement: "過 D 作 BC 的垂直平分線（粗虛線）。",
       reason: "construction",
-      note: "垂直平分線上的任一點，到 B 與 C 的距離相等。",
+      note: "垂直平分線上的任一點，到 B 與 C 的距離相等。拖動頂點，三條垂直平分線會即時更新。",
     },
     {
       title: "CA 的垂直平分線",
@@ -185,7 +288,11 @@ const circumcentre: Scene = {
     },
     {
       title: "外接圓",
-      statement: "因為 O 在每條垂直平分線上，OA = OB = OC；以 O 為圓心、OA 為半徑作圓，必過三個頂點。",
+      statement: (v) => {
+        const { A, B, C } = triVerts(v);
+        const { R } = solveTri(A, B, C);
+        return `因為 O 在每條垂直平分線上，OA = OB = OC = ${R.toFixed(1)}；以 O 為圓心、OA 為半徑作圓，必過三個頂點。`;
+      },
       reason: "⊥ bisector: equidistant",
       note: "這個圓稱為外接圓（circumcircle）；鈍角三角形的外心會落在三角形外。",
     },
@@ -195,21 +302,16 @@ const circumcentre: Scene = {
 
 /* ------------------------------------------------------------------ incentre */
 
-const FOOT_A = intersect(A, I, B, C);
-const FOOT_B = intersect(B, I, A, C);
-const FOOT_C = intersect(C, I, A, B);
-const P_BC = footOfPerp(I, B, C);
-const P_CA = footOfPerp(I, C, A);
-const P_AB = footOfPerp(I, A, B);
-
-function Incentre() {
+function Incentre({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const { A, B, C } = triVerts(values);
+  const { I, IR, FA, FB, FC, PA, PB, PC } = solveTri(A, B, C);
   return (
     <>
       <Poly points={[A, B, C]} />
 
-      <Seg a={A} b={FOOT_A} at={1} tone="blue" w={2} />
-      <Seg a={B} b={FOOT_B} at={2} tone="blue" w={2} />
-      <Seg a={C} b={FOOT_C} at={3} tone="blue" w={2} />
+      <Seg a={A} b={FA} at={1} tone="blue" w={2} />
+      <Seg a={B} b={FB} at={2} tone="blue" w={2} />
+      <Seg a={C} b={FC} at={3} tone="blue" w={2} />
 
       <AngleArc v={A} a={B} b={I} r={54} at={1} tone="coral" showLabel={false} />
       <AngleArc v={A} a={I} b={C} r={54} at={1} tone="coral" showLabel={false} />
@@ -220,27 +322,31 @@ function Incentre() {
 
       <Point p={I} at={4} tone="coral" r={5} pulse label="I" dx={14} dy={-10} />
 
-      <Seg a={I} b={P_BC} at={5} tone="amber" w={1.8} dash="7 5" />
-      <Seg a={I} b={P_CA} at={5} tone="amber" w={1.8} dash="7 5" />
-      <Seg a={I} b={P_AB} at={5} tone="amber" w={1.8} dash="7 5" />
-      <RA v={P_BC} a={B} b={I} at={5} tone="amber" size={10} />
-      <RA v={P_CA} a={C} b={I} at={5} tone="amber" size={10} />
-      <RA v={P_AB} a={A} b={I} at={5} tone="amber" size={10} />
-      <Ticks a={I} b={P_BC} at={5} n={1} tone="mint" size={7} />
-      <Ticks a={I} b={P_CA} at={5} n={1} tone="mint" size={7} />
-      <Ticks a={I} b={P_AB} at={5} n={1} tone="mint" size={7} />
+      <Seg a={I} b={PA} at={5} tone="amber" w={1.8} dash="7 5" />
+      <Seg a={I} b={PB} at={5} tone="amber" w={1.8} dash="7 5" />
+      <Seg a={I} b={PC} at={5} tone="amber" w={1.8} dash="7 5" />
+      <RA v={PA} a={B} b={I} at={5} tone="amber" size={10} />
+      <RA v={PB} a={C} b={I} at={5} tone="amber" size={10} />
+      <RA v={PC} a={A} b={I} at={5} tone="amber" size={10} />
+      <Ticks a={I} b={PA} at={5} n={1} tone="mint" size={7} />
+      <Ticks a={I} b={PB} at={5} n={1} tone="mint" size={7} />
+      <Ticks a={I} b={PC} at={5} n={1} tone="mint" size={7} />
 
       <Circle c={I} r={IR} at={6} tone="blue" w={1.8} />
       <Label p={P(380, 596)} at={6} size={20} tone="ink">
-        IP = IQ = IR（到三邊等距）
+        {`IP = IQ = IR = ${IR.toFixed(1)}（到三邊等距）`}
       </Label>
-      <Point p={P_BC} label="P" at={5} dx={0} dy={18} anchor="middle" r={2.6} tone="amber" />
-      <Point p={P_CA} label="Q" at={5} dx={12} dy={0} r={2.6} tone="amber" />
-      <Point p={P_AB} label="R" at={5} dx={-12} dy={0} anchor="end" r={2.6} tone="amber" />
+      <Point p={PA} label="P" at={5} dx={0} dy={18} anchor="middle" r={2.6} tone="amber" />
+      <Point p={PB} label="Q" at={5} dx={12} dy={0} r={2.6} tone="amber" />
+      <Point p={PC} label="R" at={5} dx={-12} dy={0} anchor="end" r={2.6} tone="amber" />
 
+      <Label p={P(A[0] + 16, A[1] + 4)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
       <Point p={A} label="A" at={0} dx={0} dy={-16} anchor="middle" />
       <Point p={B} label="B" at={0} dx={-12} dy={8} anchor="end" />
       <Point p={C} label="C" at={0} dx={12} dy={8} />
+      <VertexHandles A={A} B={B} C={C} onChange={onChange} />
     </>
   );
 }
@@ -251,6 +357,7 @@ const incentre: Scene = {
   zh: "內心",
   caption: "三條角平分線交於一點，到三邊等距",
   viewBox: VIEWBOX,
+  params: baseParams,
   steps: [
     {
       title: "給定三角形",
@@ -260,7 +367,7 @@ const incentre: Scene = {
       title: "∠A 的角平分線",
       statement: "把 ∠A 平分成兩個相等的角（以相同圓弧標示）。",
       reason: "construction",
-      note: "角平分線上的任一點，到角的兩邊距離相等。",
+      note: "角平分線上的任一點，到角的兩邊距離相等。拖動頂點，三條角平分線與內切圓會即時更新。",
     },
     {
       title: "∠B 的角平分線",
@@ -284,7 +391,11 @@ const incentre: Scene = {
     },
     {
       title: "內切圓",
-      statement: "以 I 為圓心、IP 為半徑作圓，圓與三邊相切，稱為內切圓（incircle）。",
+      statement: (v) => {
+        const { A, B, C } = triVerts(v);
+        const { IR } = solveTri(A, B, C);
+        return `以 I 為圓心、IP = ${IR.toFixed(1)} 為半徑作圓，圓與三邊相切，稱為內切圓（incircle）。`;
+      },
       reason: "incircle",
     },
   ],
@@ -293,33 +404,35 @@ const incentre: Scene = {
 
 /* ------------------------------------------------------------------ orthocentre */
 
-const ALT_B = intersect(B, add(B, perp(unit(A, C))), A, C);
-const ALT_C = intersect(C, add(C, perp(unit(A, B))), A, B);
-const ALT_A = P(A[0], 420);
-
-function Orthocentre() {
+function Orthocentre({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const { A, B, C } = triVerts(values);
+  const { H, PA, PB, PC } = solveTri(A, B, C);
   return (
     <>
       <Poly points={[A, B, C]} />
 
-      <Seg a={A} b={ALT_A} at={1} tone="blue" w={2} />
-      <RA v={ALT_A} a={C} b={A} at={1} tone="blue" size={11} />
-      <Seg a={B} b={ALT_B} at={2} tone="blue" w={2} />
-      <RA v={ALT_B} a={C} b={B} at={2} tone="blue" size={11} />
-      <Seg a={C} b={ALT_C} at={3} tone="blue" w={2} />
-      <RA v={ALT_C} a={A} b={C} at={3} tone="blue" size={11} />
+      <Seg a={A} b={PA} at={1} tone="blue" w={2} />
+      <RA v={PA} a={C} b={A} at={1} tone="blue" size={11} />
+      <Seg a={B} b={PB} at={2} tone="blue" w={2} />
+      <RA v={PB} a={C} b={B} at={2} tone="blue" size={11} />
+      <Seg a={C} b={PC} at={3} tone="blue" w={2} />
+      <RA v={PC} a={A} b={C} at={3} tone="blue" size={11} />
 
       <Point p={H} at={4} tone="coral" r={5} pulse label="H" dx={-16} dy={-6} anchor="end" />
-      <Point p={ALT_A} label="D" at={1} dx={0} dy={18} anchor="middle" r={2.8} tone="blue" />
-      <Point p={ALT_B} label="E" at={2} dx={12} dy={-4} r={2.8} tone="blue" />
-      <Point p={ALT_C} label="F" at={3} dx={-12} dy={-4} anchor="end" r={2.8} tone="blue" />
+      <Point p={PA} label="D" at={1} dx={0} dy={18} anchor="middle" r={2.8} tone="blue" />
+      <Point p={PB} label="E" at={2} dx={12} dy={-4} r={2.8} tone="blue" />
+      <Point p={PC} label="F" at={3} dx={-12} dy={-4} anchor="end" r={2.8} tone="blue" />
       <Label p={P(380, 596)} at={4} size={20} tone="ink">
         AD ⊥ BC, BE ⊥ CA, CF ⊥ AB
       </Label>
 
+      <Label p={P(A[0] + 16, A[1] + 4)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
       <Point p={A} label="A" at={0} dx={0} dy={-16} anchor="middle" />
       <Point p={B} label="B" at={0} dx={-12} dy={8} anchor="end" />
       <Point p={C} label="C" at={0} dx={12} dy={8} />
+      <VertexHandles A={A} B={B} C={C} onChange={onChange} />
     </>
   );
 }
@@ -330,10 +443,11 @@ const orthocentre: Scene = {
   zh: "垂心",
   caption: "三條高交於一點",
   viewBox: VIEWBOX,
+  params: baseParams,
   steps: [
     {
       title: "給定三角形",
-      statement: "在 △ABC 中，由每個頂點向對邊作垂線。",
+      statement: "在 △ABC 中，由每個頂點向對邊作垂線。拖動頂點，三條高會即時重算。",
     },
     {
       title: "由 A 作高",
@@ -362,11 +476,12 @@ const orthocentre: Scene = {
 
 /* ------------------------------------------------------------------ Euler line (extra) */
 
-const dir = unit(H, O);
-const E1 = add(H, mul(dir, -110));
-const E2 = add(O, mul(dir, 120));
-
-function EulerLine() {
+function EulerLine({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const { A, B, C } = triVerts(values);
+  const { G, O, H } = solveTri(A, B, C);
+  const dir = unit(H, O);
+  const E1 = add(H, mul(dir, -120));
+  const E2 = add(O, mul(dir, 130));
   return (
     <>
       <Poly points={[A, B, C]} tone="muted" w={1.6} />
@@ -378,19 +493,27 @@ function EulerLine() {
 
       <Ticks a={O} b={G} at={2} n={1} tone="violet" size={8} />
       <Ticks a={G} b={H} at={2} n={2} tone="violet" size={8} />
-      <Label p={P(420, 344)} at={2} size={14} mono italic={false} tone="violet">
+      <Label p={P((O[0] + G[0]) / 2 + 12, (O[1] + G[1]) / 2 + 12)} at={2} size={14} mono italic={false} tone="violet">
         1
       </Label>
-      <Label p={P(366, 276)} at={2} size={14} mono italic={false} tone="violet">
+      <Label p={P((G[0] + H[0]) / 2 - 18, (G[1] + H[1]) / 2 - 8)} at={2} size={14} mono italic={false} tone="violet">
         2
       </Label>
       <Label p={P(380, 596)} at={2} size={20} tone="violet">
         OG : GH = 1 : 2
       </Label>
 
-      <Label p={P(60, 62)} at={3} size={12} mono italic={false} tone="amber">
-        EXTRA · beyond DSE compulsory
+      <Label p={P(24, 62)} at={3} size={12} mono italic={false} tone="amber" anchor="start">
+        額外知識 · 非 DSE 必修
       </Label>
+
+      <Label p={P(A[0] + 16, A[1] + 4)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
+      <Point p={A} label="A" at={0} dx={0} dy={-16} anchor="middle" />
+      <Point p={B} label="B" at={0} dx={-12} dy={8} anchor="end" />
+      <Point p={C} label="C" at={0} dx={12} dy={8} />
+      <VertexHandles A={A} B={B} C={C} onChange={onChange} />
     </>
   );
 }
@@ -401,10 +524,11 @@ const euler: Scene = {
   zh: "歐拉線",
   caption: "外心、重心、垂心共線，比例 1 : 2",
   viewBox: VIEWBOX,
+  params: baseParams,
   steps: [
     {
       title: "同一個三角形",
-      statement: "在同一個三角形上，標出外心 O、重心 G、垂心 H。",
+      statement: "在同一個三角形上，標出外心 O、重心 G、垂心 H。拖動頂點，三點會即時移動。",
       extra: true,
     },
     {

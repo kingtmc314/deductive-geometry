@@ -1,5 +1,8 @@
-import { P, mid, type Pt } from "@/lib/geo";
+import { P, dist, mid, type Pt } from "@/lib/geo";
+import { DragPoint } from "@/components/geo/DragPoint";
 import type { Scene, SceneValues } from "@/lib/scenes";
+
+const clampN = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 import {
   AngleArc,
   Label,
@@ -18,7 +21,7 @@ const B = P(270, 300);
 const C = P(490, 300);
 const K0 = 1.4;
 
-function AAA({ values }: { values?: SceneValues }) {
+function AAA({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
   const k = Math.min(1.8, Math.max(1.2, values?.k ?? K0));
   const D: Pt = [A[0] + k * (B[0] - A[0]), A[1] + k * (B[1] - A[1])];
   const E: Pt = [A[0] + k * (C[0] - A[0]), A[1] + k * (C[1] - A[1])];
@@ -37,7 +40,7 @@ function AAA({ values }: { values?: SceneValues }) {
       <Label p={P(60, 56)} at={4} size={17} anchor="start" mono italic={false} tone="ink">
         {`AB : AD = AC : AE = 1 : ${k.toFixed(1)}`}
       </Label>
-      <Label p={P(380, 508)} at={4} size={22} tone="coral">
+      <Label p={P(380, 496)} at={4} size={22} tone="coral">
         △ABC ~ △ADE
       </Label>
       <Point p={A} label="A" at={0} dx={0} dy={-16} anchor="middle" />
@@ -45,6 +48,18 @@ function AAA({ values }: { values?: SceneValues }) {
       <Point p={C} label="C" at={0} dx={12} dy={4} />
       <Point p={D} label="D" at={0} dx={-12} dy={10} anchor="end" />
       <Point p={E} label="E" at={0} dx={12} dy={10} />
+      <Label p={P(E[0] + 14, E[1] + 22)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
+      <DragPoint
+        p={E}
+        label=""
+        r={11}
+        onDrag={(x, y) => {
+          const next = dist(A, [x, y]) / dist(A, C);
+          onChange?.({ k: clampN(Math.round(next * 10) / 10, 1.2, 1.8) });
+        }}
+      />
     </>
   );
 }
@@ -88,14 +103,15 @@ const aaa: Scene = {
 };
 /* ------------------------------------------------------------------ 2. SSS~ / SAS~ */
 
-const A2 = P(70, 430);
-const B2 = P(220, 430);
-const C2 = P(70, 230);
-const D2 = P(390, 470);
-const E2 = P(690, 470);
-const F2 = P(390, 70);
+const A2 = P(90, 450);
+const B2 = P(240, 450);
+const C2 = P(90, 250);
+const D2 = P(400, 470);
 
-function Tests() {
+function Tests({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const k = clampN(values?.k ?? 1.4, 1.2, 1.6);
+  const E2: Pt = [D2[0] + 150 * k, D2[1]];
+  const F2: Pt = [D2[0], D2[1] - 200 * k];
   return (
     <>
       <Poly points={[A2, B2, C2]} />
@@ -104,23 +120,23 @@ function Tests() {
       <RA v={A2} a={B2} b={C2} at={3} size={14} tone="coral" />
       <RA v={D2} a={E2} b={F2} at={3} size={14} tone="coral" />
 
-      <Label p={P(145, 454)} at={1} size={17} tone="blue">
-        3
+      <Label p={P(165, 474)} at={1} size={16} tone="blue">
+        150
       </Label>
-      <Label p={P(46, 330)} at={1} size={17} tone="blue">
-        4
+      <Label p={P(66, 350)} at={1} size={16} tone="blue">
+        200
       </Label>
-      <Label p={P(168, 306)} at={1} size={17} tone="blue">
-        5
+      <Label p={P(188, 322)} at={1} size={16} tone="blue">
+        250
       </Label>
-      <Label p={P(540, 494)} at={1} size={17} tone="coral">
-        6
+      <Label p={P((D2[0] + E2[0]) / 2, 494)} at={1} size={16} tone="coral">
+        {Math.round(150 * k)}
       </Label>
-      <Label p={P(368, 268)} at={1} size={17} tone="coral">
-        8
+      <Label p={P(D2[0] - 26, (D2[1] + F2[1]) / 2)} at={1} size={16} tone="coral">
+        {Math.round(200 * k)}
       </Label>
-      <Label p={P(562, 250)} at={1} size={17} tone="coral">
-        10
+      <Label p={P((E2[0] + F2[0]) / 2 + 20, (E2[1] + F2[1]) / 2)} at={1} size={16} tone="coral">
+        {Math.round(250 * k)}
       </Label>
 
       <Ticks a={A2} b={B2} at={2} n={1} tone="blue" />
@@ -131,10 +147,10 @@ function Tests() {
       <Ticks a={E2} b={F2} at={2} n={3} tone="coral" />
 
       <Label p={P(36, 56)} at={2} size={14} anchor="start" mono italic={false} tone="blue">
-        3/6 = 4/8 = 5/10 = 1/2
+        {`150 : ${Math.round(150 * k)} = 200 : ${Math.round(200 * k)} = 250 : ${Math.round(250 * k)} = 1 : ${k.toFixed(1)}`}
       </Label>
       <Label p={P(36, 84)} at={3} size={14} anchor="start" mono italic={false} tone="coral">
-        3/6 = 4/8, included ∠ equal
+        {`3 組邊成同一比例 ⇒ 相似（k = ${k.toFixed(1)}）`}
       </Label>
 
       <Point p={A2} label="A" at={0} dx={-10} dy={10} anchor="end" />
@@ -143,6 +159,15 @@ function Tests() {
       <Point p={D2} label="D" at={0} dx={-10} dy={10} anchor="end" />
       <Point p={E2} label="E" at={0} dx={10} dy={12} />
       <Point p={F2} label="F" at={0} dx={-10} dy={-8} anchor="end" />
+      <Label p={P(F2[0] + 18, F2[1] + 2)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
+      <DragPoint
+        p={F2}
+        label=""
+        r={11}
+        onDrag={(_x, y) => onChange?.({ k: clampN(Math.round(((D2[1] - y) / 200) * 10) / 10, 1.2, 1.6) })}
+      />
     </>
   );
 }
@@ -152,15 +177,22 @@ const tests: Scene = {
   title: "3 sides proportional · 2 sides & included angle",
   zh: "三邊成比例 · 兩邊成比例且夾角相等",
   caption: "不必知道所有角，也能判定相似",
+  params: [{ id: "k", label: "相似比 k", min: 1.2, max: 1.6, step: 0.1, value: 1.4 }],
   steps: [
     {
       title: "給定兩個三角形",
-      statement: "△ABC 的三邊為 3、4、5；△DEF 的三邊為 6、8、10。",
-      note: "兩者都是直角三角形，但先只看邊長。",
+      statement: (v) => {
+        const k = clampN(v.k ?? 1.4, 1.2, 1.6);
+        return `△ABC 的三邊為 150、200、250；△DEF 的三邊為 ${Math.round(150 * k)}、${Math.round(200 * k)}、${Math.round(250 * k)}。`;
+      },
+      note: "兩者都是直角三角形，但先只看邊長。拖動 F 或拉動滑桿改變 k。",
     },
     {
       title: "計算三組比值",
-      statement: "AB/DE = 3/6 = 1/2，AC/DF = 4/8 = 1/2，BC/EF = 5/10 = 1/2。",
+      statement: (v) => {
+        const k = clampN(v.k ?? 1.4, 1.2, 1.6);
+        return `AB/DE = 150/${Math.round(150 * k)}、AC/DF = 200/${Math.round(200 * k)}、BC/EF = 250/${Math.round(250 * k)}，三個比值都是 1/${k.toFixed(1)}。`;
+      },
     },
     {
       title: "三邊成比例",
@@ -184,14 +216,22 @@ const tests: Scene = {
 
 /* ------------------------------------------------------------------ 3. area ratio */
 
-const D3 = P(160, 440);
-const E3 = P(640, 440);
-const F3 = P(400, 80);
-const M3 = mid(D3, E3);
-const N3 = mid(D3, F3);
-const P3 = mid(E3, F3);
+const BASE3 = 500;
 
-function AreaRatio() {
+function AreaRatio({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const base = clampN(values?.base ?? BASE3, 360, 560);
+  const fx = clampN(values?.fx ?? 400, 260, 540);
+  const fy = clampN(values?.fy ?? 90, 90, 330);
+  const D3: Pt = [400 - base / 2, 440];
+  const E3: Pt = [400 + base / 2, 440];
+  const F3: Pt = [fx, fy];
+  const M3 = mid(D3, E3);
+  const N3 = mid(D3, F3);
+  const P3 = mid(E3, F3);
+  const T1: Pt = [(D3[0] + N3[0] + M3[0]) / 3, (D3[1] + N3[1] + M3[1]) / 3];
+  const T2: Pt = [(M3[0] + E3[0] + P3[0]) / 3, (M3[1] + E3[1] + P3[1]) / 3];
+  const T3: Pt = [(N3[0] + F3[0] + P3[0]) / 3, (N3[1] + F3[1] + P3[1]) / 3];
+  const T4: Pt = [(N3[0] + M3[0] + P3[0]) / 3, (N3[1] + M3[1] + P3[1]) / 3];
   return (
     <>
       <Poly points={[D3, E3, F3]} />
@@ -202,21 +242,21 @@ function AreaRatio() {
       <Ticks a={F3} b={P3} at={1} n={3} tone="amber" size={6} />
       <Ticks a={P3} b={E3} at={1} n={3} tone="amber" size={6} />
 
-      <Poly points={[D3, N3, P3]} at={2} fill="rgba(47,75,240,0.10)" tone="blue" w={1.6} />
-      <Poly points={[N3, E3, M3]} at={2} fill="rgba(244,85,61,0.10)" tone="coral" w={1.6} />
-      <Poly points={[P3, M3, F3]} at={2} fill="rgba(15,159,127,0.10)" tone="mint" w={1.6} />
+      <Poly points={[D3, N3, M3]} at={2} fill="rgba(47,75,240,0.10)" tone="blue" w={1.6} />
+      <Poly points={[M3, E3, P3]} at={2} fill="rgba(244,85,61,0.10)" tone="coral" w={1.6} />
+      <Poly points={[N3, F3, P3]} at={2} fill="rgba(15,159,127,0.10)" tone="mint" w={1.6} />
       <Poly points={[N3, M3, P3]} at={2} fill="rgba(224,154,45,0.14)" tone="amber" w={1.6} />
 
-      <Label p={P(320, 318)} at={2} size={15} mono italic={false} tone="blue">
+      <Label p={T1} at={2} size={14} mono italic={false} tone="blue">
         1
       </Label>
-      <Label p={P(440, 382)} at={2} size={15} mono italic={false} tone="coral">
+      <Label p={T2} at={2} size={14} mono italic={false} tone="coral">
         2
       </Label>
-      <Label p={P(440, 258)} at={2} size={15} mono italic={false} tone="mint">
+      <Label p={T3} at={2} size={14} mono italic={false} tone="mint">
         3
       </Label>
-      <Label p={P(400, 320)} at={2} size={15} mono italic={false} tone="amber">
+      <Label p={T4} at={2} size={14} mono italic={false} tone="amber">
         4
       </Label>
 
@@ -230,6 +270,17 @@ function AreaRatio() {
       <Point p={M3} label="M" at={1} dx={0} dy={20} anchor="middle" />
       <Point p={N3} label="N" at={1} dx={-12} dy={-4} anchor="end" />
       <Point p={P3} label="P" at={1} dx={12} dy={-4} />
+      <Label p={P(F3[0] + 18, F3[1] + 2)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
+      <DragPoint
+        p={F3}
+        label=""
+        r={11}
+        onDrag={(x, y) =>
+          onChange?.({ fx: clampN(Math.round(x), 260, 540), fy: clampN(Math.round(y), 90, 330) })
+        }
+      />
     </>
   );
 }
@@ -239,16 +290,21 @@ const areaRatio: Scene = {
   title: "Ratio of areas",
   zh: "相似三角形的面積比",
   caption: "邊長乘 k，面積乘 k²",
+  params: [
+    { id: "base", label: "底邊 DE", min: 360, max: 560, value: BASE3 },
+    { id: "fx", label: "F 的 x", min: 260, max: 540, value: 400, hidden: true },
+    { id: "fy", label: "F 的 y", min: 90, max: 330, value: 90, hidden: true },
+  ],
   steps: [
     {
       title: "給定三角形",
-      statement: "在 △DEF 中，取三邊的中點 M、N、P。",
+      statement: (v) => `在 △DEF 中，DE = ${Math.round(v.base ?? BASE3)}，取三邊的中點 M、N、P。`,
     },
     {
       title: "中位線",
       statement: "把三邊的中點兩兩相連，得到三條中位線；每條中位線的長度是對應邊的一半。",
       reason: "mid-point theorem",
-      note: "刻度顯示每一半都相等。",
+      note: "刻度顯示每一半都相等。拖動 F 改變三角形形狀，四分割仍然成立。",
     },
     {
       title: "四個全等的小三角形",
@@ -272,13 +328,15 @@ const areaRatio: Scene = {
 
 /* ------------------------------------------------------------------ 4. midpoint theorem */
 
-const A4 = P(380, 120);
-const B4 = P(200, 430);
-const C4 = P(580, 430);
-const M4 = mid(A4, B4);
-const N4 = mid(A4, C4);
-
-function Midpoint() {
+function Midpoint({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const base = clampN(values?.base ?? 380, 240, 520);
+  const ax = clampN(values?.ax ?? 380, 220, 540);
+  const ay = clampN(values?.ay ?? 120, 90, 380);
+  const A4: Pt = [ax, ay];
+  const B4: Pt = [380 - base / 2, 430];
+  const C4: Pt = [380 + base / 2, 430];
+  const M4 = mid(A4, B4);
+  const N4 = mid(A4, C4);
   return (
     <>
       <Poly points={[A4, B4, C4]} />
@@ -297,7 +355,7 @@ function Midpoint() {
       <Par a={B4} b={C4} at={3} n={1} tone="ink" />
 
       <Label p={P(380, 486)} at={4} size={22} tone="violet">
-        MN // BC, MN = ½ BC
+        {`MN // BC, MN = ½ × ${base} = ${base / 2}`}
       </Label>
 
       <Point p={A4} label="A" at={0} dx={0} dy={-16} anchor="middle" />
@@ -305,6 +363,17 @@ function Midpoint() {
       <Point p={C4} label="C" at={0} dx={12} dy={8} />
       <Point p={M4} label="M" at={0} dx={-14} dy={4} anchor="end" />
       <Point p={N4} label="N" at={0} dx={14} dy={4} />
+      <Label p={P(A4[0] + 16, A4[1] + 4)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
+      <DragPoint
+        p={A4}
+        label=""
+        r={11}
+        onDrag={(x, y) =>
+          onChange?.({ ax: clampN(Math.round(x), 220, 540), ay: clampN(Math.round(y), 90, 380) })
+        }
+      />
     </>
   );
 }
@@ -314,10 +383,16 @@ const midpoint: Scene = {
   title: "Mid-point theorem",
   zh: "中點定理",
   caption: "相似三角形的一個漂亮應用",
+  params: [
+    { id: "base", label: "BC 長度", min: 240, max: 520, value: 380 },
+    { id: "ax", label: "A 的 x", min: 220, max: 540, value: 380, hidden: true },
+    { id: "ay", label: "A 的 y", min: 90, max: 380, value: 120, hidden: true },
+  ],
   steps: [
     {
       title: "給定三角形",
-      statement: "在 △ABC 中，M、N 分別是 AB、AC 的中點（刻度顯示兩半相等）。",
+      statement: (v) => `在 △ABC 中，M、N 分別是 AB、AC 的中點（刻度顯示兩半相等）。BC = ${Math.round(v.base ?? 380)}。`,
+      note: "拖動 A 或拉動滑桿改變三角形，M、N 始終是中點。",
     },
     {
       title: "用 SAS 證相似",
@@ -336,7 +411,10 @@ const midpoint: Scene = {
     },
     {
       title: "長度關係",
-      statement: "由相似比 1 : 2，MN/BC = 1/2，即 MN = ½ BC。中點定理得證。",
+      statement: (v) => {
+        const base = Math.round(v.base ?? 380);
+        return `由相似比 1 : 2，MN/BC = 1/2，即 MN = ${base} ÷ 2 = ${base / 2}。中點定理得證。`;
+      },
       reason: "mid-point theorem",
       note: "逆定理亦成立：若 M 是 AB 的中點且 MN // BC，則 N 是 AC 的中點。",
     },

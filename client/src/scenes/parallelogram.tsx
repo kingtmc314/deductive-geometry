@@ -1,4 +1,4 @@
-import { P } from "@/lib/geo";
+import { P, mid, rad, type Pt } from "@/lib/geo";
 import type { Scene, SceneValues } from "@/lib/scenes";
 import { DragPoint } from "@/components/geo/DragPoint";
 import {
@@ -45,10 +45,10 @@ function Properties({ values, onChange }: { values?: SceneValues; onChange?: (p:
       <AngleArc v={CC} a={DD} b={A} r={44} at={2} tone="coral" label="a" />
       <AngleArc v={CC} a={B} b={A} r={40} at={3} tone="mint" label="b" />
       <AngleArc v={A} a={DD} b={CC} r={40} at={3} tone="mint" label="b" />
-      <Ticks a={A} b={B} at={5} n={1} tone="blue" />
-      <Ticks a={DD} b={CC} at={5} n={1} tone="blue" />
-      <Ticks a={B} b={CC} at={5} n={2} tone="amber" />
-      <Ticks a={A} b={DD} at={5} n={2} tone="amber" />
+      <Ticks a={A} b={mid(A, B)} at={5} n={1} tone="blue" />
+      <Ticks a={DD} b={mid(DD, CC)} at={5} n={1} tone="blue" />
+      <Ticks a={B} b={mid(B, CC)} at={5} n={2} tone="amber" />
+      <Ticks a={A} b={mid(A, DD)} at={5} n={2} tone="amber" />
       <AngleArc v={B} a={A} b={CC} r={40} at={5} tone="violet" double showLabel={false} />
       <AngleArc v={DD} a={A} b={CC} r={40} at={5} tone="violet" double showLabel={false} />
       <Label p={P(380, 470)} at={4} size={22} tone="coral">
@@ -82,8 +82,8 @@ const properties: Scene = {
   zh: "對邊與對角",
   caption: "一條對角線，兩個全等三角形",
   params: [
-    { id: "dx", label: "D 的 x", min: 180, max: 400, value: 280, hidden: true },
-    { id: "dy", label: "D 的 y", min: 250, max: 420, value: 390, hidden: true },
+    { id: "dx", label: "D 水平位置", min: 180, max: 400, value: 280 },
+    { id: "dy", label: "D 高度", min: 250, max: 420, value: 390 },
   ],
   steps: [
     {
@@ -130,29 +130,35 @@ const properties: Scene = {
 };
 /* ------------------------------------------------------------------ 2. diagonals */
 
-function Diagonals() {
+const L2 = 270;
+
+function Diagonals({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const theta = clampN(values?.theta ?? 68, 50, 130);
+  const DD: Pt = [A[0] + L2 * Math.cos(rad(theta)), A[1] + L2 * Math.sin(rad(theta))];
+  const CC: Pt = [B[0] + DD[0] - A[0], B[1] + DD[1] - A[1]];
+  const M = mid(A, CC);
   return (
     <>
-      <Poly points={[A, B, C, D]} />
+      <Poly points={[A, B, CC, DD]} />
       <Par a={A} b={B} at={0} n={1} />
-      <Par a={D} b={C} at={0} n={1} />
+      <Par a={DD} b={CC} at={0} n={1} />
 
-      <Seg a={A} b={C} at={1} tone="violet" w={2} />
-      <Seg a={B} b={D} at={2} tone="violet" w={2} />
+      <Seg a={A} b={CC} at={1} tone="violet" w={2} />
+      <Seg a={B} b={DD} at={2} tone="violet" w={2} />
       <Point p={M} at={2} tone="coral" r={4} label="M" dx={12} dy={-10} />
 
       <AngleArc v={A} a={B} b={M} r={40} at={3} tone="coral" label="a" />
-      <AngleArc v={C} a={D} b={M} r={40} at={3} tone="coral" label="a" />
-      <Ticks a={A} b={B} at={4} n={1} tone="blue" />
-      <Ticks a={D} b={C} at={4} n={1} tone="blue" />
+      <AngleArc v={CC} a={DD} b={M} r={40} at={3} tone="coral" label="a" />
+      <Ticks a={A} b={mid(A, B)} at={4} n={1} tone="blue" />
+      <Ticks a={DD} b={mid(DD, CC)} at={4} n={1} tone="blue" />
 
       <AngleArc v={B} a={A} b={M} r={36} at={5} tone="mint" label="b" />
-      <AngleArc v={D} a={M} b={C} r={36} at={5} tone="mint" label="b" />
+      <AngleArc v={DD} a={M} b={CC} r={36} at={5} tone="mint" label="b" />
 
       <Ticks a={A} b={M} at={6} n={1} tone="coral" size={8} />
-      <Ticks a={M} b={C} at={6} n={1} tone="coral" size={8} />
+      <Ticks a={M} b={CC} at={6} n={1} tone="coral" size={8} />
       <Ticks a={B} b={M} at={6} n={2} tone="amber" size={8} />
-      <Ticks a={M} b={D} at={6} n={2} tone="amber" size={8} />
+      <Ticks a={M} b={DD} at={6} n={2} tone="amber" size={8} />
 
       <Label p={P(380, 470)} at={6} size={20} tone="ink">
         AM = MC, BM = MD
@@ -160,8 +166,19 @@ function Diagonals() {
 
       <Point p={A} label="A" at={0} dx={-10} dy={-8} anchor="end" />
       <Point p={B} label="B" at={0} dx={10} dy={-8} />
-      <Point p={C} label="C" at={0} dx={12} dy={10} />
-      <Point p={D} label="D" at={0} dx={-12} dy={10} anchor="end" />
+      <Point p={CC} label="C" at={0} dx={12} dy={10} />
+      <Point p={DD} label="D" at={0} dx={-12} dy={10} anchor="end" />
+      <Label p={P(DD[0] - 16, DD[1] + 28)} at={0} size={10} mono tone="ink" anchor="end">
+        拖動
+      </Label>
+      <DragPoint
+        p={DD}
+        label=""
+        r={11}
+        onDrag={(x, y) =>
+          onChange?.({ theta: clampN(Math.round((Math.atan2(y - A[1], x - A[0]) * 180) / Math.PI), 50, 110) })
+        }
+      />
     </>
   );
 }
@@ -171,10 +188,11 @@ const diagonals: Scene = {
   title: "Diagonals bisect each other",
   zh: "對角線互相平分",
   caption: "又是 ASA，這次在對角線上交手",
+  params: [{ id: "theta", label: "∠DAB", min: 50, max: 110, value: 68, unit: "°" }],
   steps: [
     {
       title: "給定平行四邊形",
-      statement: "ABCD 是平行四邊形，AB // DC 且 AD // BC。",
+      statement: (v) => `ABCD 是平行四邊形，AB // DC 且 AD // BC，∠DAB = ${Math.round(v.theta ?? 68)}°。拖動 D 可改變形狀。`,
     },
     { title: "第一條對角線", statement: "連接 AC。", reason: "construction" },
     {
@@ -209,25 +227,28 @@ const diagonals: Scene = {
 
 /* ------------------------------------------------------------------ 3. test */
 
-function Test() {
+function Test({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const theta = clampN(values?.theta ?? 68, 50, 130);
+  const DD: Pt = [A[0] + L2 * Math.cos(rad(theta)), A[1] + L2 * Math.sin(rad(theta))];
+  const CC: Pt = [B[0] + DD[0] - A[0], B[1] + DD[1] - A[1]];
   return (
     <>
-      <Poly points={[A, B, C, D]} />
+      <Poly points={[A, B, CC, DD]} />
       <Par a={A} b={B} at={0} n={1} />
-      <Par a={D} b={C} at={0} n={1} />
-      <Ticks a={A} b={B} at={0} n={1} tone="blue" />
-      <Ticks a={D} b={C} at={0} n={1} tone="blue" />
+      <Par a={DD} b={CC} at={0} n={1} />
+      <Ticks a={A} b={mid(A, B)} at={0} n={1} tone="blue" />
+      <Ticks a={DD} b={mid(DD, CC)} at={0} n={1} tone="blue" />
 
-      <Seg a={A} b={C} at={1} tone="violet" w={2.2} />
+      <Seg a={A} b={CC} at={1} tone="violet" w={2.2} />
 
-      <AngleArc v={A} a={B} b={C} r={42} at={2} tone="coral" label="a" />
-      <AngleArc v={C} a={D} b={A} r={42} at={2} tone="coral" label="a" />
+      <AngleArc v={A} a={B} b={CC} r={42} at={2} tone="coral" label="a" />
+      <AngleArc v={CC} a={DD} b={A} r={42} at={2} tone="coral" label="a" />
 
-      <AngleArc v={C} a={B} b={A} r={38} at={4} tone="mint" label="b" />
-      <AngleArc v={A} a={D} b={C} r={38} at={4} tone="mint" label="b" />
+      <AngleArc v={CC} a={B} b={A} r={38} at={4} tone="mint" label="b" />
+      <AngleArc v={A} a={DD} b={CC} r={38} at={4} tone="mint" label="b" />
 
-      <Par a={A} b={D} at={5} n={2} tone="mint" />
-      <Par a={B} b={C} at={5} n={2} tone="mint" />
+      <Par a={A} b={DD} at={5} n={2} tone="mint" />
+      <Par a={B} b={CC} at={5} n={2} tone="mint" />
 
       <Label p={P(380, 470)} at={3} size={22} tone="coral">
         △ABC ≅ △CDA
@@ -238,8 +259,19 @@ function Test() {
 
       <Point p={A} label="A" at={0} dx={-10} dy={-8} anchor="end" />
       <Point p={B} label="B" at={0} dx={10} dy={-8} />
-      <Point p={C} label="C" at={0} dx={12} dy={10} />
-      <Point p={D} label="D" at={0} dx={-12} dy={10} anchor="end" />
+      <Point p={CC} label="C" at={0} dx={12} dy={10} />
+      <Point p={DD} label="D" at={0} dx={-12} dy={10} anchor="end" />
+      <Label p={P(DD[0] - 16, DD[1] + 28)} at={0} size={10} mono tone="ink" anchor="end">
+        拖動
+      </Label>
+      <DragPoint
+        p={DD}
+        label=""
+        r={11}
+        onDrag={(x, y) =>
+          onChange?.({ theta: clampN(Math.round((Math.atan2(y - A[1], x - A[0]) * 180) / Math.PI), 50, 110) })
+        }
+      />
     </>
   );
 }
@@ -249,11 +281,12 @@ const test: Scene = {
   title: "Test for a parallelogram",
   zh: "平行四邊形的判定",
   caption: "一組對邊相等且平行，已經足夠",
+  params: [{ id: "theta", label: "∠DAB", min: 50, max: 110, value: 68, unit: "°" }],
   steps: [
     {
       title: "給定條件",
-      statement: "四邊形 ABCD 中，AB // DC，且 AB = DC。",
-      note: "只有「一組」對邊，不是兩組。",
+      statement: (v) => `四邊形 ABCD 中，AB // DC，且 AB = DC，∠DAB = ${Math.round(v.theta ?? 68)}°。`,
+      note: "只有「一組」對邊，不是兩組。拖動 D 可改變形狀。",
     },
     { title: "作對角線", statement: "連接 AC。", reason: "construction" },
     {
