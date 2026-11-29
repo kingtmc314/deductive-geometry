@@ -123,7 +123,7 @@ function QParallel2() {
       <Point p={PB} label="B" dx={6} dy={10} />
       <Point p={PC} label="C" dx={-6} dy={12} anchor="end" />
       <Point p={PD} label="D" dx={6} dy={12} />
-      <Point p={X} label="X" dx={10} dy={-6} />
+      <Point p={X} label="X" dx={-10} dy={-4} anchor="end" />
       <Point p={Y} label="Y" dx={-8} dy={12} anchor="end" />
     </QFrame>
   );
@@ -405,15 +405,15 @@ function QPolygon1() {
 }
 
 function QPolygon2() {
-  const pts = regularPolygon(15, 170, 100, 76);
+  const pts = regularPolygon(15, 170, 100, 72);
   const v = pts[0];
   const prev = pts[14];
-  const ext = add(v, mul(unit(prev, v), 30));
+  const ext = add(v, mul(unit(prev, v), 48));
   return (
     <QFrame>
       <Poly points={pts} />
-      <Seg a={v} b={ext} tone="amber" w={1.6} dash="6 4" />
-      <AngleArc v={v} a={ext} b={pts[1]} r={22} tone="coral" label="24°" labelR={40} />
+      <Seg a={v} b={ext} tone="amber" w={2} dash="7 4" />
+      <AngleArc v={v} a={ext} b={pts[1]} r={30} tone="coral" label="24°" labelR={56} />
       <Label p={P(170, 190)} size={12} mono italic={false} tone="ink">
         regular n-gon · n = ?
       </Label>
