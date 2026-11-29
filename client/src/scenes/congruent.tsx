@@ -1,5 +1,5 @@
 import { P, add, angleOf, rad, rotate, sub, type Pt } from "@/lib/geo";
-import type { Scene } from "@/lib/scenes";
+import type { Scene, SceneValues } from "@/lib/scenes";
 import {
   AngleArc,
   Circle,
@@ -89,27 +89,28 @@ const sss: Scene = {
 };
 
 /* ------------------------------------------------------------------ 2. SAS */
-
 const A2 = P(200, 180);
 const B2 = P(120, 390);
-const C2 = P(350, 370);
 const ROT = -25;
 const SHIFT: Pt = [270, 10];
-const D2 = add(A2, SHIFT);
-const E2 = add(D2, rotate(sub(B2, A2), [0, 0], ROT));
-const F2 = add(D2, rotate(sub(C2, A2), [0, 0], ROT));
+const AC_LEN = 250;
 
-function SAS() {
+function SAS({ values }: { values?: SceneValues }) {
+  const theta = Math.min(110, Math.max(35, values?.theta ?? 60));
+  const alpha = Math.atan2(B2[1] - A2[1], B2[0] - A2[0]);
+  const dir = alpha - (theta * Math.PI) / 180;
+  const C2: Pt = [A2[0] + AC_LEN * Math.cos(dir), A2[1] + AC_LEN * Math.sin(dir)];
+  const D2 = add(A2, SHIFT);
+  const E2 = add(D2, rotate(sub(B2, A2), [0, 0], ROT));
+  const F2 = add(D2, rotate(sub(C2, A2), [0, 0], ROT));
   return (
     <>
       <Poly points={[A2, B2, C2]} />
       <Poly points={[D2, E2, F2]} tone="muted" />
-
       <Ticks a={A2} b={B2} at={0} n={1} tone="blue" />
       <Ticks a={D2} b={E2} at={0} n={1} tone="blue" />
       <Ticks a={A2} b={C2} at={0} n={2} tone="coral" />
       <Ticks a={D2} b={F2} at={0} n={2} tone="coral" />
-
       <AngleArc v={A2} a={B2} b={C2} r={46} at={0} tone="mint" double showLabel={false} />
       <AngleArc v={D2} a={E2} b={F2} r={46} at={0} tone="mint" double showLabel={false} />
       <Label p={P(A2[0] + 62, A2[1] + 44)} at={0} size={16} tone="mint">
@@ -118,7 +119,6 @@ function SAS() {
       <Label p={P(D2[0] + 34, D2[1] + 62)} at={0} size={16} tone="mint">
         a
       </Label>
-
       <Morph
         at={2}
         to={`translate(${SHIFT[0]}px, ${SHIFT[1]}px) rotate(${ROT}deg)`}
@@ -128,14 +128,12 @@ function SAS() {
       >
         <Poly points={[A2, B2, C2]} tone="coral" w={2.2} fill="rgba(244,85,61,0.10)" />
       </Morph>
-
       <Label p={P(380, 60)} at={1} size={20} tone="ink">
-        AB = DE, AC = DF, ∠A = ∠D
+        {`AB = DE, AC = DF, ∠A = ∠D = ${theta}°`}
       </Label>
       <Label p={P(380, 492)} at={3} size={24} tone="coral">
         △ABC ≅ △DEF
       </Label>
-
       <Point p={A2} label="A" at={0} dx={-12} dy={-6} anchor="end" />
       <Point p={B2} label="B" at={0} dx={-12} dy={8} anchor="end" />
       <Point p={C2} label="C" at={0} dx={4} dy={18} anchor="middle" />
@@ -151,11 +149,12 @@ const sas: Scene = {
   title: "SAS",
   zh: "兩邊及其夾角",
   caption: "兩邊夾住的那個角，是關鍵",
+  params: [{ id: "theta", label: "夾角 ∠A", min: 35, max: 110, value: 60, unit: "°" }],
   steps: [
     {
       title: "給定條件",
-      statement: "AB = DE、AC = DF，且夾角 ∠A = ∠D。",
-      note: "「夾角」必須由這兩條邊圍成，不能是其他角。",
+      statement: (v) => `AB = DE、AC = DF，且夾角 ∠A = ∠D = ${Math.round(v.theta ?? 60)}°。`,
+      note: "「夾角」必須由這兩條邊圍成，不能是其他角。拖動滑桿改變夾角，兩個三角形依然全等。",
     },
     {
       title: "記錄條件",
@@ -167,13 +166,13 @@ const sas: Scene = {
     },
     {
       title: "結論",
-      statement: "B 與 E、C 與 F 分別重合，故 △ABC ≅ △DEF。",
+      statement: (v) =>
+        `B 與 E、C 與 F 分別重合，故 △ABC ≅ △DEF（SAS，夾角 ${Math.round(v.theta ?? 60)}°）。`,
       reason: "SAS",
     },
   ],
   Figure: SAS,
 };
-
 /* ------------------------------------------------------------------ 3. ASA / AAS */
 
 const A3 = P(170, 160);

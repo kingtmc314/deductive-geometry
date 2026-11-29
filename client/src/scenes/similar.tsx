@@ -1,5 +1,5 @@
-import { P, mid } from "@/lib/geo";
-import type { Scene } from "@/lib/scenes";
+import { P, mid, type Pt } from "@/lib/geo";
+import type { Scene, SceneValues } from "@/lib/scenes";
 import {
   AngleArc,
   Label,
@@ -13,13 +13,15 @@ import {
 
 /* ------------------------------------------------------------------ 1. AAA */
 
-const A = P(380, 90);
-const B = P(260, 360);
-const C = P(470, 360);
-const D = P(212, 468);
-const E = P(506, 468);
+const A = P(380, 80);
+const B = P(270, 300);
+const C = P(490, 300);
+const K0 = 1.4;
 
-function AAA() {
+function AAA({ values }: { values?: SceneValues }) {
+  const k = Math.min(1.8, Math.max(1.2, values?.k ?? K0));
+  const D: Pt = [A[0] + k * (B[0] - A[0]), A[1] + k * (B[1] - A[1])];
+  const E: Pt = [A[0] + k * (C[0] - A[0]), A[1] + k * (C[1] - A[1])];
   return (
     <>
       <Poly points={[A, B, C]} />
@@ -27,20 +29,17 @@ function AAA() {
       <Seg a={B} b={C} tone="ink" w={2.4} />
       <Par a={B} b={C} at={0} n={1} />
       <Par a={D} b={E} at={0} n={1} tone="coral" />
-
       <AngleArc v={A} a={B} b={C} r={58} at={1} tone="amber" label="a" />
       <AngleArc v={B} a={A} b={C} r={40} at={2} tone="coral" label="b" />
       <AngleArc v={D} a={A} b={E} r={40} at={2} tone="coral" label="b" />
       <AngleArc v={C} a={A} b={B} r={40} at={3} tone="mint" label="c" />
       <AngleArc v={E} a={A} b={D} r={40} at={3} tone="mint" label="c" />
-
       <Label p={P(60, 56)} at={4} size={17} anchor="start" mono italic={false} tone="ink">
-        AB : AD = AC : AE = BC : DE
+        {`AB : AD = AC : AE = 1 : ${k.toFixed(1)}`}
       </Label>
       <Label p={P(380, 508)} at={4} size={22} tone="coral">
         △ABC ~ △ADE
       </Label>
-
       <Point p={A} label="A" at={0} dx={0} dy={-16} anchor="middle" />
       <Point p={B} label="B" at={0} dx={-12} dy={4} anchor="end" />
       <Point p={C} label="C" at={0} dx={12} dy={4} />
@@ -55,11 +54,13 @@ const aaa: Scene = {
   title: "AAA / equiangular",
   zh: "三個角相等",
   caption: "同一個角，兩條平行線",
+  params: [{ id: "k", label: "相似比 k", min: 1.2, max: 1.8, step: 0.1, value: K0 }],
   steps: [
     {
       title: "給定圖形",
-      statement: "D 在 AB 的延長線上、E 在 AC 的延長線上，且 BC // DE。",
-      note: "» 記號表示 BC 與 DE 平行。",
+      statement: (v) =>
+        `D 在 AB 的延長線上、E 在 AC 的延長線上，AD = ${(v.k ?? K0).toFixed(1)} × AB，且 BC // DE。`,
+      note: "» 記號表示 BC 與 DE 平行。拖動滑桿改變相似比 k。",
     },
     {
       title: "公共角",
@@ -77,14 +78,14 @@ const aaa: Scene = {
     },
     {
       title: "結論",
-      statement: "三個角分別相等，所以 △ABC ~ △ADE（AAA），對應邊成比例。",
+      statement: (v) =>
+        `三個角分別相等，所以 △ABC ~ △ADE（AAA），對應邊成比例，比值為 1 : ${(v.k ?? K0).toFixed(1)}。`,
       reason: "AAA",
       note: "「~」表示相似：形狀相同，大小不一定相同。",
     },
   ],
   Figure: AAA,
 };
-
 /* ------------------------------------------------------------------ 2. SSS~ / SAS~ */
 
 const A2 = P(70, 430);

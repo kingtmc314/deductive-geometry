@@ -8,7 +8,7 @@ import {
   unit,
   type Pt,
 } from "@/lib/geo";
-import type { Scene } from "@/lib/scenes";
+import type { Scene, SceneValues } from "@/lib/scenes";
 import {
   AngleArc,
   Label,
@@ -256,66 +256,32 @@ const exteriorSum: Scene = {
 };
 
 /* ------------------------------------------------------------------ 3. regular polygon */
-
-function RegularFigure({
-  n,
-  cx,
-  cy,
-  r,
-  at,
-  tone,
-  label,
-}: {
-  n: number;
-  cx: number;
-  cy: number;
-  r: number;
-  at: number;
-  tone: "blue" | "coral" | "mint";
-  label: string;
-}) {
+function RegularPolygons({ values }: { values?: SceneValues }) {
+  const n = Math.round(Math.min(12, Math.max(3, values?.n ?? 6)));
+  const cx = 380;
+  const cy = 250;
+  const r = 168;
   const pts = regularPolygon(n, cx, cy, r);
-  const inner = ((n - 2) * 180) / n;
-  const ext = 360 / n;
+  const inner = Math.round(((n - 2) * 180 * 10) / n) / 10;
+  const ext = Math.round((360 * 10) / n) / 10;
+  const v = pts[0];
+  const prev = pts[n - 1];
+  const next = pts[1];
+  const out = add(v, mul(unit(prev, v), 56));
   return (
     <>
-      <Poly points={pts} at={at} tone={tone} w={1.8} />
-      <AngleArc
-        v={pts[0]}
-        a={pts[n - 1]}
-        b={pts[1]}
-        r={Math.min(34, r * 0.32)}
-        at={at}
-        tone={tone}
-        showLabel={false}
-      />
-      <Label p={P(cx, cy + r + 32)} at={at} size={13} mono italic={false} tone={tone}>
-        n = {n}
+      <Poly points={pts} tone="blue" w={1.8} />
+      <AngleArc v={v} a={prev} b={next} r={44} tone="blue" label={`${inner}°`} labelR={68} />
+      <Seg a={v} b={out} tone="amber" w={2} dash="7 4" />
+      <AngleArc v={v} a={out} b={next} r={34} tone="coral" label={`${ext}°`} labelR={56} />
+      <Label p={P(cx, cy + r + 34)} size={15} mono italic={false} tone="ink">
+        {`n = ${n}`}
       </Label>
-      <Label p={P(cx, cy + r + 56)} at={at} size={17} tone="ink">
-        {inner}° / {ext}°
+      <Label p={P(cx, cy + r + 62)} size={18} tone="ink">
+        {`內角 ${inner}° · 外角 ${ext}°`}
       </Label>
-      <Label p={P(cx, cy - r - 26)} at={at} size={11} mono italic={false} tone="muted">
-        {label}
-      </Label>
-    </>
-  );
-}
-
-function RegularPolygons() {
-  return (
-    <>
-      <RegularFigure n={5} cx={130} cy={250} r={86} at={0} tone="blue" label="interior / exterior" />
-      <RegularFigure n={6} cx={380} cy={250} r={86} at={1} tone="coral" label="interior / exterior" />
-      <RegularFigure n={8} cx={630} cy={250} r={86} at={2} tone="mint" label="interior / exterior" />
-      <Label p={P(380, 470)} at={3} size={18} tone="ink">
-        內角 = (n − 2) × 180° ÷ n
-      </Label>
-      <Label p={P(380, 500)} at={3} size={18} tone="ink">
-        外角 = 360° ÷ n
-      </Label>
-      <Label p={P(380, 528)} at={3} size={12} mono italic={false} tone="muted">
-        n 越大，內角越接近 180°，圖形越接近圓
+      <Label p={P(cx, cy - r - 20)} size={11} mono italic={false} tone="muted">
+        drag the slider · 拖動滑桿
       </Label>
     </>
   );
@@ -327,19 +293,30 @@ const regular: Scene = {
   zh: "正多邊形",
   caption: "每個內角、外角都由 n 決定",
   viewBox: "0 0 760 560",
+  params: [{ id: "n", label: "邊數 n", min: 3, max: 12, value: 6 }],
   steps: [
     {
-      title: "正五邊形",
-      statement: "n = 5：內角 = (5 − 2) × 180° ÷ 5 = 108°，外角 = 360° ÷ 5 = 72°。",
+      title: "正 n 邊形",
+      statement: (v) => `這是一個正 ${Math.round(v.n ?? 6)} 邊形：所有邊等長，所有內角相等。`,
+      note: "拖動滑桿改變 n，觀察內角與外角的變化。",
+    },
+    {
+      title: "每個內角",
+      statement: (v) => {
+        const n = Math.round(Math.min(12, Math.max(3, v.n ?? 6)));
+        const inner = Math.round(((n - 2) * 180 * 10) / n) / 10;
+        return `n = ${n}：內角 = (n − 2) × 180° ÷ n = ${inner}°。`;
+      },
       reason: "∠ sum of polygon",
     },
     {
-      title: "正六邊形",
-      statement: "n = 6：內角 = 120°，外角 = 60°。",
-    },
-    {
-      title: "正八邊形",
-      statement: "n = 8：內角 = 135°，外角 = 45°。",
+      title: "每個外角",
+      statement: (v) => {
+        const n = Math.round(Math.min(12, Math.max(3, v.n ?? 6)));
+        const ext = Math.round((360 * 10) / n) / 10;
+        return `外角 = 360° ÷ n = ${ext}°，與內角互補（合共 180°）。`;
+      },
+      reason: "ext. ∠ sum of polygon",
     },
     {
       title: "一般公式",
@@ -350,7 +327,6 @@ const regular: Scene = {
   ],
   Figure: RegularPolygons,
 };
-
 export const polygonScenes: Scene[] = [interiorSum, exteriorSum, regular];
 
 export { SUM as EXTERIOR_SUM };

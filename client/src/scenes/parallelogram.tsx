@@ -1,5 +1,6 @@
 import { P } from "@/lib/geo";
-import type { Scene } from "@/lib/scenes";
+import type { Scene, SceneValues } from "@/lib/scenes";
+import { DragPoint } from "@/components/geo/DragPoint";
 import {
   AngleArc,
   Label,
@@ -17,42 +18,60 @@ const D = P(280, 390);
 const M = P(400, 265);
 
 /* ------------------------------------------------------------------ 1. properties */
+const clampN = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-function Properties() {
+function angleAt(v: readonly [number, number], p: readonly [number, number], q: readonly [number, number]) {
+  const a1 = Math.atan2(p[1] - v[1], p[0] - v[0]);
+  const a2 = Math.atan2(q[1] - v[1], q[0] - v[0]);
+  let d = (Math.abs(a1 - a2) * 180) / Math.PI;
+  if (d > 180) d = 360 - d;
+  return Math.round(d);
+}
+
+function Properties({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const dx = clampN(values?.dx ?? D[0], 180, 400);
+  const dy = clampN(values?.dy ?? D[1], 250, 420);
+  const DD: [number, number] = [dx, dy];
+  const CC: [number, number] = [B[0] + dx - A[0], B[1] + dy - A[1]];
   return (
     <>
-      <Poly points={[A, B, C, D]} />
+      <Poly points={[A, B, CC, DD]} />
       <Par a={A} b={B} at={0} n={1} />
-      <Par a={D} b={C} at={0} n={1} />
-      <Par a={A} b={D} at={0} n={2} />
-      <Par a={B} b={C} at={0} n={2} />
-
-      <Seg a={A} b={C} at={1} tone="violet" w={2.2} />
-
-      <AngleArc v={A} a={B} b={C} r={44} at={2} tone="coral" label="a" />
-      <AngleArc v={C} a={D} b={A} r={44} at={2} tone="coral" label="a" />
-      <AngleArc v={C} a={B} b={A} r={40} at={3} tone="mint" label="b" />
-      <AngleArc v={A} a={D} b={C} r={40} at={3} tone="mint" label="b" />
-
+      <Par a={DD} b={CC} at={0} n={1} />
+      <Par a={A} b={DD} at={0} n={2} />
+      <Par a={B} b={CC} at={0} n={2} />
+      <Seg a={A} b={CC} at={1} tone="violet" w={2.2} />
+      <AngleArc v={A} a={B} b={CC} r={44} at={2} tone="coral" label="a" />
+      <AngleArc v={CC} a={DD} b={A} r={44} at={2} tone="coral" label="a" />
+      <AngleArc v={CC} a={B} b={A} r={40} at={3} tone="mint" label="b" />
+      <AngleArc v={A} a={DD} b={CC} r={40} at={3} tone="mint" label="b" />
       <Ticks a={A} b={B} at={5} n={1} tone="blue" />
-      <Ticks a={D} b={C} at={5} n={1} tone="blue" />
-      <Ticks a={B} b={C} at={5} n={2} tone="amber" />
-      <Ticks a={A} b={D} at={5} n={2} tone="amber" />
-
-      <AngleArc v={B} a={A} b={C} r={40} at={5} tone="violet" double showLabel={false} />
-      <AngleArc v={D} a={A} b={C} r={40} at={5} tone="violet" double showLabel={false} />
-
+      <Ticks a={DD} b={CC} at={5} n={1} tone="blue" />
+      <Ticks a={B} b={CC} at={5} n={2} tone="amber" />
+      <Ticks a={A} b={DD} at={5} n={2} tone="amber" />
+      <AngleArc v={B} a={A} b={CC} r={40} at={5} tone="violet" double showLabel={false} />
+      <AngleArc v={DD} a={A} b={CC} r={40} at={5} tone="violet" double showLabel={false} />
       <Label p={P(380, 470)} at={4} size={22} tone="coral">
         △ABC ≅ △CDA
       </Label>
       <Label p={P(380, 500)} at={5} size={16} anchor="middle" mono italic={false} tone="ink">
-        AB = DC, BC = AD, ∠B = ∠D
+        {`AB = DC，BC = AD，∠A = ∠C = ${angleAt(A, B, DD)}°`}
       </Label>
-
+      <Label p={P(dx - 14, dy + 30)} at={0} size={10} mono tone="ink" anchor="end">
+        拖動
+      </Label>
       <Point p={A} label="A" at={0} dx={-10} dy={-8} anchor="end" />
       <Point p={B} label="B" at={0} dx={10} dy={-8} />
-      <Point p={C} label="C" at={0} dx={12} dy={10} />
-      <Point p={D} label="D" at={0} dx={-12} dy={10} anchor="end" />
+      <Point p={CC} label="C" at={0} dx={12} dy={10} />
+      <DragPoint
+        p={DD}
+        label="D"
+        dx={-16}
+        dy={6}
+        onDrag={(x, y) =>
+          onChange?.({ dx: clampN(x, 180, 400), dy: clampN(y, 250, 420) })
+        }
+      />
     </>
   );
 }
@@ -62,10 +81,14 @@ const properties: Scene = {
   title: "Opposite sides & angles",
   zh: "對邊與對角",
   caption: "一條對角線，兩個全等三角形",
+  params: [
+    { id: "dx", label: "D 的 x", min: 180, max: 400, value: 280, hidden: true },
+    { id: "dy", label: "D 的 y", min: 250, max: 420, value: 390, hidden: true },
+  ],
   steps: [
     {
       title: "給定平行四邊形",
-      statement: "ABCD 是平行四邊形：AB // DC（» 記號），AD // BC（»» 記號）。",
+      statement: "ABCD 是平行四邊形：AB // DC（» 記號），AD // BC（»» 記號）。拖動 D 可改變形狀。",
       note: "平行四邊形的定義是「兩組對邊分別平行」。",
     },
     {
@@ -75,12 +98,20 @@ const properties: Scene = {
     },
     {
       title: "第一對內錯角",
-      statement: "∠BAC = ∠DCA，因為 AB // DC，AC 是截線。",
+      statement: (v) => {
+        const dd: [number, number] = [clampN(v.dx ?? 280, 180, 400), clampN(v.dy ?? 390, 250, 420)];
+        const cc: [number, number] = [B[0] + dd[0] - A[0], B[1] + dd[1] - A[1]];
+        return `∠BAC = ∠DCA = ${angleAt(A, B, cc)}°，因為 AB // DC，AC 是截線。`;
+      },
       reason: "alt. ∠s, AB // DC",
     },
     {
       title: "第二對內錯角",
-      statement: "∠BCA = ∠DAC，因為 AD // BC，AC 是截線。",
+      statement: (v) => {
+        const dd: [number, number] = [clampN(v.dx ?? 280, 180, 400), clampN(v.dy ?? 390, 250, 420)];
+        const cc: [number, number] = [B[0] + dd[0] - A[0], B[1] + dd[1] - A[1]];
+        return `∠BCA = ∠DAC = ${angleAt(cc, B, A)}°，因為 AD // BC，AC 是截線。`;
+      },
       reason: "alt. ∠s, AD // BC",
     },
     {
@@ -97,7 +128,6 @@ const properties: Scene = {
   ],
   Figure: Properties,
 };
-
 /* ------------------------------------------------------------------ 2. diagonals */
 
 function Diagonals() {

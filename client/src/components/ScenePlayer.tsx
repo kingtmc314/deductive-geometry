@@ -5,9 +5,15 @@ import {
   Pause,
   Play,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
-import { DEFAULT_VIEWBOX, type Scene } from "@/lib/scenes";
+import {
+  DEFAULT_VIEWBOX,
+  sceneText,
+  type Scene,
+  type SceneValues,
+} from "@/lib/scenes";
 import { StepContext } from "./geo/StepContext";
 
 const DWELL = 4600;
@@ -21,6 +27,12 @@ type Props = {
 export function ScenePlayer({ scene, accent = "var(--blue)", autoPlay = true }: Props) {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(autoPlay);
+  const defaults = useMemo<SceneValues>(
+    () => Object.fromEntries((scene.params ?? []).map((p) => [p.id, p.value])),
+    [scene],
+  );
+  const [values, setValues] = useState<SceneValues>(defaults);
+  useEffect(() => setValues(defaults), [defaults]);
   const [inView, setInView] = useState(false);
   const [reduce, setReduce] = useState(false);
   const plateRef = useRef<HTMLDivElement | null>(null);
@@ -89,6 +101,19 @@ export function ScenePlayer({ scene, accent = "var(--blue)", autoPlay = true }: 
     setStep(0);
     setPlaying(true);
   };
+  const setParam = (id: string, raw: string) => {
+    const spec = scene.params?.find((p) => p.id === id);
+    if (!spec) return;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return;
+    const next = Math.min(spec.max, Math.max(spec.min, n));
+    setValues((prev) => ({ ...prev, [id]: next }));
+    setPlaying(false);
+  };
+  const change = (patch: SceneValues) => {
+    setValues((prev) => ({ ...prev, ...patch }));
+    setPlaying(false);
+  };
 
   const Figure = scene.Figure;
   const progress = useMemo(() => ((step + 1) / total) * 100, [step, total]);
@@ -111,6 +136,49 @@ export function ScenePlayer({ scene, accent = "var(--blue)", autoPlay = true }: 
             <span className="scene-sub zh">{scene.zh}</span>
           </div>
 
+        {scene.params?.some((p) => !p.hidden) ? (
+          <div className="param-strip">
+            <div className="param-head">
+              <span className="param-kicker">
+                <SlidersHorizontal size={13} strokeWidth={2.2} />
+                互動數值 · live values
+              </span>
+              <button className="param-reset" onClick={() => setValues(defaults)} title="回復預設值">
+                重設
+              </button>
+            </div>
+            <div className="param-grid">
+              {scene.params.filter((p) => !p.hidden).map((p) => (
+                <label className="param" key={p.id}>
+                  <span className="param-label">{p.label}</span>
+                  <input
+                    className="param-range"
+                    type="range"
+                    min={p.min}
+                    max={p.max}
+                    step={p.step ?? 1}
+                    value={values[p.id]}
+                    onChange={(e) => setParam(p.id, e.target.value)}
+                    aria-label={`${p.label} 滑桿`}
+                  />
+                  <span className="param-num">
+                    <input
+                      type="number"
+                      min={p.min}
+                      max={p.max}
+                      step={p.step ?? 1}
+                      value={values[p.id]}
+                      onChange={(e) => setParam(p.id, e.target.value)}
+                      aria-label={`${p.label} 數值`}
+                    />
+                    {p.unit ? <em>{p.unit}</em> : null}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
           <div className="plate-body">
             <span className="reg reg-tl" />
             <span className="reg reg-tr" />
@@ -123,7 +191,7 @@ export function ScenePlayer({ scene, accent = "var(--blue)", autoPlay = true }: 
               aria-label={`${scene.title} 動畫圖`}
             >
               <StepContext.Provider value={step}>
-                <Figure />
+                <Figure values={values} onChange={change} />
               </StepContext.Provider>
             </svg>
           </div>
@@ -202,7 +270,6 @@ export function ScenePlayer({ scene, accent = "var(--blue)", autoPlay = true }: 
             </div>
           </div>
         </div>
-
         <p className="small" style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center" }}>
           <Sparkles size={13} style={{ flex: "none", color: accent }} />
           <span>
@@ -232,10 +299,12 @@ export function ScenePlayer({ scene, accent = "var(--blue)", autoPlay = true }: 
             <div key={i} className={`step ${state}`}>
               <div className="step-num">{String(i + 1).padStart(2, "0")}</div>
               <div className="step-body">
-                <div className="step-statement">{s.statement}</div>
+                <div className="step-statement">{sceneText(s.statement, values)}</div>
                 {i <= step ? (
                   <>
-                    {s.note ? <div className="step-note">{s.note}</div> : null}
+                    {s.note ? (
+                      <div className="step-note">{sceneText(s.note, values)}</div>
+                    ) : null}
                     <div className="step-reason">
                       {s.reason ? <span className="reason">{s.reason}</span> : null}
                       {s.extra ? <span className="chip chip-extra">EXTRA 額外</span> : null}

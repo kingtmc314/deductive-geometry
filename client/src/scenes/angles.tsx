@@ -1,5 +1,6 @@
 import { P, arcPath, intersect } from "@/lib/geo";
-import type { Scene } from "@/lib/scenes";
+import type { Scene, SceneValues } from "@/lib/scenes";
+import { DragPoint } from "@/components/geo/DragPoint";
 import { AngleArc, Arc, Circle, Label, Point, Seg } from "@/components/geo/primitives";
 
 /* ------------------------------------------------------------------ 1. at a point */
@@ -64,26 +65,40 @@ const atAPoint: Scene = {
 const A2 = P(110, 330);
 const O2 = P(380, 330);
 const B2 = P(650, 330);
-const C2 = P(500, 120);
 
-function StraightLine() {
+function StraightLine({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const a = Math.min(155, Math.max(25, values?.a ?? 115));
+  const b = 180 - a;
+  const L = 245;
+  const C: [number, number] = [
+    O2[0] - L * Math.cos((a * Math.PI) / 180),
+    O2[1] - L * Math.sin((a * Math.PI) / 180),
+  ];
   return (
     <>
       <Seg a={A2} b={B2} />
-      <Seg a={O2} b={C2} />
-
-      <AngleArc v={O2} a={A2} b={C2} r={62} at={1} tone="coral" label="a" />
-      <AngleArc v={O2} a={C2} b={B2} r={62} at={2} tone="blue" label="b" />
-
+      <Seg a={O2} b={C} />
+      <AngleArc v={O2} a={A2} b={C} r={62} at={1} tone="coral" label="a" />
+      <AngleArc v={O2} a={C} b={B2} r={62} at={2} tone="blue" label="b" />
       <Arc d={arcPath(O2, 92, 180, 180)} at={3} tone="mint" w={1.5} />
-      <Label p={P(380, 470)} at={3} size={25} tone="ink">
-        a + b = 180°
+      <Label p={P(380, 466)} at={3} size={22} tone="ink">
+        {`${a}° + ${b}° = 180°`}
       </Label>
-
+      <Label p={P(C[0] + 20, C[1] + 2)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
       <Point p={A2} label="A" at={0} dx={-12} dy={6} anchor="end" />
       <Point p={B2} label="B" at={0} dx={12} dy={6} />
       <Point p={O2} label="O" at={0} dx={-4} dy={20} anchor="middle" />
-      <Point p={C2} label="C" at={0} dx={10} dy={-12} />
+      <DragPoint
+        p={C}
+        label="C"
+        dy={-16}
+        onDrag={(x, y) => {
+          const theta = (Math.atan2(O2[1] - y, x - O2[0]) * 180) / Math.PI;
+          onChange?.({ a: Math.min(155, Math.max(25, Math.round(180 - theta))) });
+        }}
+      />
     </>
   );
 }
@@ -93,23 +108,32 @@ const straightLine: Scene = {
   title: "Adjacent angles on a line",
   zh: "直線上的鄰角",
   caption: "兩個鄰角合成一個平角",
+  params: [{ id: "a", label: "∠AOC", min: 25, max: 155, value: 115, unit: "°" }],
   steps: [
     {
       title: "給定圖形",
       statement: "A、O、B 在同一直線上，射線 OC 由 O 引出，形成兩個相鄰的角。",
-      note: "「相鄰」表示兩個角共用頂點 O 及公共邊 OC，且不重疊。",
+      note: "「相鄰」表示兩個角共用頂點 O 及公共邊 OC，且不重疊。拖動 C 或滑桿改變角度。",
     },
-    { title: "左邊的角", statement: "設 ∠AOC = a。" },
-    { title: "右邊的角", statement: "設 ∠COB = b。" },
+    {
+      title: "左邊的角",
+      statement: (v) => `設 ∠AOC = a = ${Math.round(v.a ?? 115)}°。`,
+    },
+    {
+      title: "右邊的角",
+      statement: (v) => `設 ∠COB = b = ${180 - Math.round(v.a ?? 115)}°。`,
+    },
     {
       title: "合成平角",
-      statement: "OA 與 OB 成一直線，兩個角合起來就是一個平角：a + b = 180°。",
+      statement: (v) => {
+        const a = Math.round(v.a ?? 115);
+        return `OA 與 OB 成一直線，兩個角合起來就是一個平角：${a}° + ${180 - a}° = 180°。`;
+      },
       reason: "adj. ∠s on st. line",
     },
   ],
   Figure: StraightLine,
 };
-
 /* ------------------------------------------------------------------ 3. vertically opposite */
 
 const A3 = P(120, 118);

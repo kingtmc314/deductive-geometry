@@ -1,5 +1,6 @@
 import { P, intersect, mid } from "@/lib/geo";
-import type { Scene } from "@/lib/scenes";
+import type { Scene, SceneValues } from "@/lib/scenes";
+import { DragPoint } from "@/components/geo/DragPoint";
 import {
   AngleArc,
   Arc,
@@ -17,45 +18,64 @@ const A = P(90, 170);
 const B = P(670, 170);
 const C = P(90, 350);
 const D = P(670, 350);
-const E = P(300, 55);
+const E0 = P(300, 55);
 const F = P(525, 465);
+const clampN = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+function angleAt(v: readonly [number, number], p: readonly [number, number], q: readonly [number, number]) {
+  const a1 = Math.atan2(p[1] - v[1], p[0] - v[0]);
+  const a2 = Math.atan2(q[1] - v[1], q[0] - v[0]);
+  let d = (Math.abs(a1 - a2) * 180) / Math.PI;
+  if (d > 180) d = 360 - d;
+  return Math.round(d);
+}
+
+const E = E0;
 const Pt = intersect(A, B, E, F);
 const Q = intersect(C, D, E, F);
 
 /* ------------------------------------------------------------------ 1. corresponding */
-
-function Corresponding() {
-  const dx = Q[0] - Pt[0];
-  const dy = Q[1] - Pt[1];
+function Corresponding({ values, onChange }: { values?: SceneValues; onChange?: (p: SceneValues) => void }) {
+  const ex = clampN(values?.ex ?? E0[0], 160, 600);
+  const E: [number, number] = [ex, 55];
+  const PP = intersect(A, B, E, F);
+  const QQ = intersect(C, D, E, F);
+  const dx = QQ[0] - PP[0];
+  const dy = QQ[1] - PP[1];
+  const deg = angleAt(PP, B, F);
   return (
     <>
       <Seg a={A} b={B} />
       <Seg a={C} b={D} />
       <Seg a={E} b={F} />
-      <Par a={A} b={Pt} at={0} n={1} />
-      <Par a={C} b={Q} at={0} n={1} />
-
-      <AngleArc v={Pt} a={B} b={F} r={46} at={1} tone="coral" label="a" />
-      <AngleArc v={Q} a={D} b={F} r={46} at={2} tone="blue" label="b" />
-
+      <Par a={A} b={PP} at={0} n={1} />
+      <Par a={C} b={QQ} at={0} n={1} />
+      <AngleArc v={PP} a={B} b={F} r={46} at={1} tone="coral" label="a" />
+      <AngleArc v={QQ} a={D} b={F} r={46} at={2} tone="blue" label="b" />
       <Morph at={3} to={`translate(${dx}px, ${dy}px)`} dur={1.05} opacity={0.85}>
-        <AngleArc v={Pt} a={B} b={F} r={46} at={0} tone="amber" w={3.4} showLabel={false} />
+        <AngleArc v={PP} a={B} b={F} r={46} at={0} tone="amber" w={3.4} showLabel={false} />
       </Morph>
       <Label p={P(300, 268)} at={3} size={11} mono italic={false} tone="amber">
         平移 translate
       </Label>
       <Label p={P(380, 478)} at={4} size={24} tone="ink">
-        ∠BPF = ∠DQF
+        {`∠BPF = ∠DQF = ${deg}°`}
       </Label>
-
+      <Label p={P(ex + 16, 44)} at={0} size={10} mono tone="ink" anchor="start">
+        拖動
+      </Label>
       <Point p={A} label="A" at={0} dx={-8} dy={8} anchor="end" />
       <Point p={B} label="B" at={0} dx={8} dy={8} />
       <Point p={C} label="C" at={0} dx={-8} dy={10} anchor="end" />
       <Point p={D} label="D" at={0} dx={8} dy={10} />
-      <Point p={E} label="E" at={0} dx={0} dy={-14} anchor="middle" />
-      <Point p={F} label="F" at={0} dx={0} dy={16} anchor="middle" />
-      <Point p={Pt} label="P" at={0} dx={-12} dy={-10} anchor="end" />
-      <Point p={Q} label="Q" at={0} dx={-12} dy={14} anchor="end" />
+      <Point p={PP} label="P" at={0} dx={-12} dy={-10} anchor="end" />
+      <Point p={QQ} label="Q" at={0} dx={-12} dy={14} anchor="end" />
+      <DragPoint
+        p={E}
+        label="E"
+        dy={-16}
+        onDrag={(x) => onChange?.({ ex: clampN(x, 160, 600) })}
+      />
     </>
   );
 }
@@ -65,19 +85,30 @@ const corresponding: Scene = {
   title: "Corresponding angles",
   zh: "同位角",
   caption: "把上方的角平移到下方，完全重合",
+  params: [{ id: "ex", label: "E 的位置", min: 160, max: 600, value: 300, hidden: true }],
   steps: [
     {
       title: "給定圖形",
-      statement: "AB // CD，截線 EF 分別與兩條平行線交於 P、Q。",
+      statement: "AB // CD，截線 EF 分別與兩條平行線交於 P、Q。拖動 E 可轉動截線。",
       note: "圖中的 » 記號表示 AB 與 CD 平行。",
     },
     {
       title: "上方的一個角",
-      statement: "在 P 點，∠BPF 位於截線右側、AB 下方。",
+      statement: (v) => {
+        const ex = clampN(v.ex ?? 300, 160, 600);
+        const E: [number, number] = [ex, 55];
+        const PP = intersect(A, B, E, F);
+        return `在 P 點，∠BPF = a = ${angleAt(PP, B, F)}°，位於截線右側、AB 下方。`;
+      },
     },
     {
       title: "下方對應位置",
-      statement: "在 Q 點，∠DQF 位於截線右側、CD 下方，與 ∠BPF 位置相同。",
+      statement: (v) => {
+        const ex = clampN(v.ex ?? 300, 160, 600);
+        const E: [number, number] = [ex, 55];
+        const QQ = intersect(C, D, E, F);
+        return `在 Q 點，∠DQF = b = ${angleAt(QQ, D, F)}°，與 ∠BPF 位置相同。`;
+      },
     },
     {
       title: "平移比較",
@@ -93,7 +124,6 @@ const corresponding: Scene = {
   ],
   Figure: Corresponding,
 };
-
 /* ------------------------------------------------------------------ 2. alternate */
 
 const M = mid(Pt, Q);

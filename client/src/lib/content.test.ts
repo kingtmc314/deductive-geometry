@@ -64,8 +64,11 @@ describe("scene registry", () => {
         ids.add(s.id);
         expect(s.title.length).toBeGreaterThan(2);
         expect(s.steps.length).toBeGreaterThanOrEqual(2);
+        const defaults = Object.fromEntries((s.params ?? []).map((p) => [p.id, p.value]));
         for (const step of s.steps) {
-          expect(step.statement.trim().length).toBeGreaterThan(3);
+          const text =
+            typeof step.statement === "function" ? step.statement(defaults) : step.statement;
+          expect(text.trim().length).toBeGreaterThan(3);
         }
       }
     }
