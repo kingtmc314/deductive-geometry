@@ -1,0 +1,246 @@
+import { P, arcPath, mid } from "@/lib/geo";
+import type { Scene } from "@/lib/scenes";
+import {
+  AngleArc,
+  Arc,
+  Aux,
+  Label,
+  Morph,
+  Par,
+  Point,
+  Poly,
+  RA,
+  Seg,
+  Ticks,
+} from "@/components/geo/primitives";
+
+/* ------------------------------------------------------------------ 1. angle sum */
+
+const A = P(250, 400);
+const B = P(600, 400);
+const C = P(430, 140);
+const D = P(180, 140);
+const E = P(680, 140);
+
+function AngleSum() {
+  return (
+    <>
+      <Poly points={[A, B, C]} />
+      <Par a={D} b={P(300, 140)} at={2} n={1} tone="amber" />
+      <Par a={A} b={P(360, 400)} at={2} n={1} tone="ink" />
+
+      <AngleArc v={A} a={B} b={C} r={50} at={1} tone="coral" label="a" />
+      <AngleArc v={B} a={A} b={C} r={50} at={1} tone="blue" label="b" />
+      <AngleArc v={C} a={A} b={B} r={50} at={1} tone="mint" label="c" />
+
+      <Aux a={D} b={E} at={2} tone="amber" label="DE // AB" labelAt={0.16} labelDy={-12} />
+
+      <AngleArc v={C} a={D} b={A} r={58} at={3} tone="coral" label="a" />
+      <AngleArc v={C} a={B} b={E} r={58} at={4} tone="blue" label="b" />
+      <Arc d={arcPath(C, 88, 180, -180)} at={5} tone="ink" w={1.4} />
+
+      <Label p={P(380, 486)} at={5} size={24} tone="ink">
+        a + b + c = 180°
+      </Label>
+
+      <Point p={A} label="A" at={0} dx={-12} dy={8} anchor="end" />
+      <Point p={B} label="B" at={0} dx={12} dy={8} />
+      <Point p={C} label="C" at={0} dx={0} dy={-16} anchor="middle" />
+      <Point p={D} label="D" at={2} dx={-10} dy={-8} anchor="end" />
+      <Point p={E} label="E" at={2} dx={10} dy={-8} />
+    </>
+  );
+}
+
+const angleSum: Scene = {
+  id: "angle-sum",
+  title: "Angle sum of a triangle",
+  zh: "三角形內角和",
+  caption: "把三個角搬到同一條直線上",
+  steps: [
+    {
+      title: "給定三角形",
+      statement: "在 △ABC 中，三個內角分別記為 a、b、c。",
+    },
+    {
+      title: "標示三個內角",
+      statement: "∠A = a，∠B = b，∠C = c。",
+      note: "目標：證明 a + b + c = 180°。",
+    },
+    {
+      title: "作輔助線",
+      statement: "過 C 作直線 DE 平行於 AB（粗虛線為輔助線）。",
+      reason: "construction",
+      note: "這是整個證明的關鍵：把「三角形內」的角搬到「一條直線」上。",
+    },
+    {
+      title: "搬第一個角",
+      statement: "∠DCA = a，因為 DE // AB，而 CA 是截線，兩角為內錯角。",
+      reason: "alt. ∠s, DE // AB",
+    },
+    {
+      title: "搬第二個角",
+      statement: "∠BCE = b，同理，CB 為截線，兩角為內錯角。",
+      reason: "alt. ∠s, DE // AB",
+    },
+    {
+      title: "合成平角",
+      statement: "在 C 點，∠DCA + ∠ACB + ∠BCE 合成直線 DE 上的平角，故 a + c + b = 180°。",
+      reason: "adj. ∠s on st. line",
+      note: "∠ sum of Δ：三角形內角和等於 180°。",
+    },
+  ],
+  Figure: AngleSum,
+};
+
+/* ------------------------------------------------------------------ 2. exterior angle */
+
+const A2 = P(220, 380);
+const B2 = P(560, 380);
+const C2 = P(400, 150);
+const D2 = P(690, 380);
+
+function ExteriorAngle() {
+  return (
+    <>
+      <Poly points={[A2, B2, C2]} />
+      <Seg a={B2} b={D2} at={1} />
+
+      <AngleArc v={B2} a={C2} b={D2} r={62} at={1} tone="coral" label="x" />
+      <AngleArc v={A2} a={B2} b={C2} r={48} at={2} tone="blue" label="a" />
+      <AngleArc v={C2} a={A2} b={B2} r={48} at={2} tone="mint" label="c" />
+      <AngleArc v={B2} a={A2} b={C2} r={40} at={3} tone="violet" label="180°−x" labelR={62} />
+
+      <Label p={P(52, 62)} at={3} size={13} anchor="start" mono italic={false} tone="violet">
+        ∠ABC = 180° − x
+      </Label>
+      <Label p={P(52, 88)} at={4} size={13} anchor="start" mono italic={false} tone="ink">
+        a + c + (180° − x) = 180°
+      </Label>
+      <Label p={P(380, 482)} at={5} size={25} tone="coral">
+        x = a + c
+      </Label>
+
+      <Point p={A2} label="A" at={0} dx={-12} dy={8} anchor="end" />
+      <Point p={B2} label="B" at={0} dx={-6} dy={20} anchor="middle" />
+      <Point p={C2} label="C" at={0} dx={0} dy={-16} anchor="middle" />
+      <Point p={D2} label="D" at={1} dx={12} dy={8} />
+    </>
+  );
+}
+
+const exteriorAngle: Scene = {
+  id: "exterior-angle",
+  title: "Exterior angle of a triangle",
+  zh: "三角形外角",
+  caption: "外角等於兩個內對角之和",
+  steps: [
+    {
+      title: "給定三角形",
+      statement: "在 △ABC 中，把邊 AB 延長至 D，形成外角 ∠CBD。",
+    },
+    {
+      title: "標示外角",
+      statement: "設外角 ∠CBD = x。",
+      note: "外角是三角形一邊與另一邊延長線所夾的角。",
+    },
+    {
+      title: "兩個內對角",
+      statement: "設 ∠A = a、∠C = c，它們是與外角相對的兩個內角。",
+    },
+    {
+      title: "直線上的鄰角",
+      statement: "A、B、D 成一直線，所以 ∠ABC = 180° − x。",
+      reason: "adj. ∠s on st. line",
+    },
+    {
+      title: "三角形內角和",
+      statement: "在 △ABC 中：a + c + (180° − x) = 180°。",
+      reason: "∠ sum of Δ",
+    },
+    {
+      title: "化簡",
+      statement: "兩邊消去 180°，移項得 x = a + c。外角等於兩個內對角之和。",
+      reason: "ext. ∠ of Δ",
+    },
+  ],
+  Figure: ExteriorAngle,
+};
+
+/* ------------------------------------------------------------------ 3. isosceles */
+
+const A3 = P(380, 120);
+const B3 = P(230, 400);
+const C3 = P(530, 400);
+const D3 = mid(B3, C3);
+
+function Isosceles() {
+  return (
+    <>
+      <Poly points={[A3, B3, C3]} />
+      <Ticks a={A3} b={B3} at={0} n={1} tone="blue" />
+      <Ticks a={A3} b={C3} at={0} n={1} tone="blue" />
+
+      <Aux a={A3} b={D3} at={1} tone="amber" extend={6} w={2.6} />
+      <RA v={D3} a={A3} b={C3} at={1} tone="amber" />
+      <Ticks a={B3} b={D3} at={1} n={2} tone="amber" size={6} />
+      <Ticks a={D3} b={C3} at={1} n={2} tone="amber" size={6} />
+
+      <Morph at={2} from="scaleX(1)" to="scaleX(-1)" origin={`${D3[0]}px 0px`} dur={1.2} opacity={0.55}>
+        <Poly points={[A3, B3, D3]} tone="coral" w={1.6} fill="rgba(244,85,61,0.12)" />
+      </Morph>
+      <Label p={P(D3[0] + 16, 300)} at={2} size={11} mono italic={false} tone="coral">
+        對摺 fold
+      </Label>
+
+      <AngleArc v={B3} a={A3} b={C3} r={44} at={3} tone="mint" label="b" double />
+      <AngleArc v={C3} a={A3} b={B3} r={44} at={3} tone="mint" label="b" double />
+
+      <Label p={P(380, 478)} at={4} size={24} tone="ink">
+        ∠B = ∠C
+      </Label>
+
+      <Point p={A3} label="A" at={0} dx={0} dy={-16} anchor="middle" />
+      <Point p={B3} label="B" at={0} dx={-12} dy={8} anchor="end" />
+      <Point p={C3} label="C" at={0} dx={12} dy={8} />
+      <Point p={D3} label="D" at={1} dx={0} dy={20} anchor="middle" />
+    </>
+  );
+}
+
+const isosceles: Scene = {
+  id: "isosceles",
+  title: "Base angles of an isosceles triangle",
+  zh: "等腰三角形底角",
+  caption: "沿對稱軸對摺，兩底角重合",
+  steps: [
+    {
+      title: "給定等腰三角形",
+      statement: "在 △ABC 中，AB = AC（以相同刻度標示）。",
+      note: "等邊對等角：兩條等長的邊所對的角相等。",
+    },
+    {
+      title: "作對稱軸",
+      statement: "由 A 作 AD ⊥ BC，垂足為 D。由對稱可知 D 是 BC 的中點。",
+      reason: "construction",
+    },
+    {
+      title: "沿 AD 對摺",
+      statement: "把 △ABD 沿 AD 對摺，因為 AB = AC、BD = DC、AD 共用，B 與 C 完全重合。",
+      note: "對摺就是一個反射變換，保持所有長度與角度。",
+    },
+    {
+      title: "比較底角",
+      statement: "B 與 C 重合，所以 ∠B 與 ∠C 也重合：∠B = ∠C。",
+      reason: "base ∠s, isos. Δ",
+    },
+    {
+      title: "結論",
+      statement: "等腰三角形的兩個底角相等；反過來，若兩個角相等，則對邊相等。",
+      reason: "sides opp. equal ∠s",
+    },
+  ],
+  Figure: Isosceles,
+};
+
+export const triangleScenes: Scene[] = [angleSum, exteriorAngle, isosceles];

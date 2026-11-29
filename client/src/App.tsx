@@ -1,48 +1,69 @@
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { useEffect } from "react";
+import { Route, Router, Switch, useLocation } from "wouter";
+import { useHashLocation } from "wouter/use-hash-location";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { ThemeProvider } from "./contexts/ThemeContext";
+import { SiteHeader } from "./components/SiteHeader";
+import { SiteFooter } from "./components/SiteFooter";
 import Home from "./pages/Home";
+import Topic from "./pages/Topic";
+import ReasonBank from "./pages/ReasonBank";
+import About from "./pages/About";
+import NotFound from "./pages/NotFound";
+import { TOPICS, topicBySlug } from "./lib/topics";
 
-// NOTE: About pages
-// - When the app has many pages, lazy-load them instead of importing each one above:
-//   `const Foo = lazy(() => import("./pages/Foo"))`, and wrap `<Switch>` in `<Suspense>`
-// - A page imported above is fetched on every load, and Preview requests each source file
-//   separately, so the number of requests grows with the number of pages
+function titleFor(path: string) {
+  if (path === "/" || path === "") return "GeoProof 動幾何 — DSE 演繹幾何動畫";
+  if (path === "/reasons") return "理由銀行 — GeoProof 動幾何";
+  if (path === "/about") return "課程範圍與額外知識 — GeoProof 動幾何";
+  if (path.startsWith("/topic/")) {
+    const t = topicBySlug(path.replace("/topic/", "").split("/")[0]);
+    if (t) return `${t.en} ${t.zh} — GeoProof 動幾何`;
+  }
+  return "找不到頁面 — GeoProof 動幾何";
+}
 
-function Router() {
-  // make sure to consider if you need authentication for certain routes
+function RouteEffects() {
+  const [path] = useLocation();
+  useEffect(() => {
+    document.title = titleFor(path);
+    window.scrollTo(0, 0);
+    const id = window.requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => window.cancelAnimationFrame(id);
+  }, [path]);
+  return null;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
+    <div className="app-shell">
+      <a className="skip-link" href="#main">
+        跳至內容
+      </a>
+      <SiteHeader />
+      <main id="main">{children}</main>
+      <SiteFooter />
+    </div>
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
-function App() {
+export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </ThemeProvider>
+      <Router hook={useHashLocation}>
+        <RouteEffects />
+        <Shell>
+          <Switch>
+            <Route path="/" component={Home} />
+            <Route path="/topic/:slug">
+              {(params) => <Topic key={params.slug} slug={params.slug ?? TOPICS[0].slug} />}
+            </Route>
+            <Route path="/reasons" component={ReasonBank} />
+            <Route path="/about" component={About} />
+            <Route path="/404" component={NotFound} />
+            <Route component={NotFound} />
+          </Switch>
+        </Shell>
+      </Router>
     </ErrorBoundary>
   );
 }
-
-export default App;

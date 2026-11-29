@@ -1,72 +1,51 @@
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, Home } from "lucide-react";
-import { useEffect } from "react";
-import { useLocation } from "wouter";
-
-// Hosting answers this path with HTTP 404 while still serving the app.
-const NOT_FOUND_PATH = "/404";
-
-// Render for unknown routes and for items the server confirmed missing (e.g. `/page/:id`).
-// The redirect is irreversible: never render while loading, on other errors, or before auth resolves.
-export default function NotFound() {
-  const [, setLocation] = useLocation();
-
-  useEffect(() => {
-    const robots = document.createElement("meta");
-    robots.name = "robots";
-    robots.content = "noindex";
-    document.head.appendChild(robots);
-
-    // Full-page navigation: a client-side route change sends no request, so no 404 status.
-    if (window.location.pathname.replace(/\/$/, "") !== NOT_FOUND_PATH) {
-      window.location.replace(NOT_FOUND_PATH);
-    }
-
-    return () => robots.remove();
-  }, []);
-
-  const handleGoHome = () => {
-    setLocation("/");
-  };
-
+export function NotFoundBody({ message }: { message?: string }) {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
-      <Card className="w-full max-w-lg mx-4 shadow-lg border-0 bg-white/80 backdrop-blur-sm">
-        <CardContent className="pt-8 pb-8 text-center">
-          <div className="flex justify-center mb-6">
-            <div className="relative">
-              <div className="absolute inset-0 bg-red-100 rounded-full animate-pulse" />
-              <AlertCircle className="relative h-16 w-16 text-red-500" />
-            </div>
-          </div>
+    <div style={{ paddingBlock: "clamp(30px, 6vw, 70px)", maxWidth: 720 }}>
+      <p className="eyebrow">Error 404 · 找不到頁面</p>
+      <h1 className="display-1" style={{ marginTop: 14 }}>
+        這兩條線
+        <br />
+        <em style={{ fontStyle: "italic", color: "var(--blue)" }}>永不相交。</em>
+      </h1>
+      <p className="lead" style={{ marginTop: 18, maxWidth: 520 }}>
+        {message ?? "你輸入的網址沒有對應的課題。"} 不如回到其中一條平行線，重新出發。
+      </p>
 
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">404</h1>
+      <svg
+        viewBox="0 0 640 220"
+        className="geo-svg"
+        style={{ maxWidth: 560, marginTop: 22 }}
+        role="img"
+        aria-label="兩條平行線與一條截線"
+      >
+        <line x1="40" y1="70" x2="600" y2="70" stroke="var(--ink)" strokeWidth="2" />
+        <line x1="40" y1="160" x2="600" y2="160" stroke="var(--ink)" strokeWidth="2" />
+        <line x1="210" y1="20" x2="430" y2="210" stroke="var(--coral)" strokeWidth="3" strokeDasharray="10 7" strokeLinecap="round" />
+        <path d="M 300 70 l 13 0 M 300 70 l 0 13" stroke="var(--blue)" strokeWidth="1.4" fill="none" />
+        <text x="316" y="60" className="cap-label" style={{ fill: "var(--blue)" }}>
+          alt. ∠s
+        </text>
+        <text x="40" y="196" className="cap-label">
+          AB // CD — 但呢一頁唔存在
+        </text>
+      </svg>
 
-          <h2 className="text-xl font-semibold text-slate-700 mb-4">
-            Page Not Found
-          </h2>
+      <div style={{ display: "flex", gap: 10, marginTop: 24, flexWrap: "wrap" }}>
+        <a className="btn btn-solid" href="#/">
+          返回首頁
+        </a>
+        <a className="btn" href="#/reasons">
+          理由銀行
+        </a>
+      </div>
+    </div>
+  );
+}
 
-          <p className="text-slate-600 mb-8 leading-relaxed">
-            Sorry, the page you are looking for doesn't exist.
-            <br />
-            It may have been moved or deleted.
-          </p>
-
-          <div
-            id="not-found-button-group"
-            className="flex flex-col sm:flex-row gap-3 justify-center"
-          >
-            <Button
-              onClick={handleGoHome}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
-            >
-              <Home className="w-4 h-4 mr-2" />
-              Go Home
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+export default function NotFound() {
+  return (
+    <div className="wrap">
+      <NotFoundBody />
     </div>
   );
 }

@@ -1,0 +1,318 @@
+import { P, intersect, mid } from "@/lib/geo";
+import type { Scene } from "@/lib/scenes";
+import {
+  AngleArc,
+  Arc,
+  Label,
+  Morph,
+  Par,
+  Point,
+  RA,
+  Seg,
+  Ticks,
+} from "@/components/geo/primitives";
+import { arcPath } from "@/lib/geo";
+
+const A = P(90, 170);
+const B = P(670, 170);
+const C = P(90, 350);
+const D = P(670, 350);
+const E = P(300, 55);
+const F = P(525, 465);
+const Pt = intersect(A, B, E, F);
+const Q = intersect(C, D, E, F);
+
+/* ------------------------------------------------------------------ 1. corresponding */
+
+function Corresponding() {
+  const dx = Q[0] - Pt[0];
+  const dy = Q[1] - Pt[1];
+  return (
+    <>
+      <Seg a={A} b={B} />
+      <Seg a={C} b={D} />
+      <Seg a={E} b={F} />
+      <Par a={A} b={Pt} at={0} n={1} />
+      <Par a={C} b={Q} at={0} n={1} />
+
+      <AngleArc v={Pt} a={B} b={F} r={46} at={1} tone="coral" label="a" />
+      <AngleArc v={Q} a={D} b={F} r={46} at={2} tone="blue" label="b" />
+
+      <Morph at={3} to={`translate(${dx}px, ${dy}px)`} dur={1.05} opacity={0.85}>
+        <AngleArc v={Pt} a={B} b={F} r={46} at={0} tone="amber" w={3.4} showLabel={false} />
+      </Morph>
+      <Label p={P(300, 268)} at={3} size={11} mono italic={false} tone="amber">
+        平移 translate
+      </Label>
+      <Label p={P(380, 478)} at={4} size={24} tone="ink">
+        ∠BPF = ∠DQF
+      </Label>
+
+      <Point p={A} label="A" at={0} dx={-8} dy={8} anchor="end" />
+      <Point p={B} label="B" at={0} dx={8} dy={8} />
+      <Point p={C} label="C" at={0} dx={-8} dy={10} anchor="end" />
+      <Point p={D} label="D" at={0} dx={8} dy={10} />
+      <Point p={E} label="E" at={0} dx={0} dy={-14} anchor="middle" />
+      <Point p={F} label="F" at={0} dx={0} dy={16} anchor="middle" />
+      <Point p={Pt} label="P" at={0} dx={-12} dy={-10} anchor="end" />
+      <Point p={Q} label="Q" at={0} dx={-12} dy={14} anchor="end" />
+    </>
+  );
+}
+
+const corresponding: Scene = {
+  id: "corresponding",
+  title: "Corresponding angles",
+  zh: "同位角",
+  caption: "把上方的角平移到下方，完全重合",
+  steps: [
+    {
+      title: "給定圖形",
+      statement: "AB // CD，截線 EF 分別與兩條平行線交於 P、Q。",
+      note: "圖中的 » 記號表示 AB 與 CD 平行。",
+    },
+    {
+      title: "上方的一個角",
+      statement: "在 P 點，∠BPF 位於截線右側、AB 下方。",
+    },
+    {
+      title: "下方對應位置",
+      statement: "在 Q 點，∠DQF 位於截線右側、CD 下方，與 ∠BPF 位置相同。",
+    },
+    {
+      title: "平移比較",
+      statement: "把 ∠BPF 沿截線平移到 Q，兩條邊分別與 QB、QF 重合，角亦完全重合。",
+      note: "平移不改變角的大小，所以 a = b。",
+    },
+    {
+      title: "結論",
+      statement: "兩平行線被截線所截，同位角相等；反過來，若同位角相等，則 AB // CD。",
+      reason: "corr. ∠s, AB // CD",
+    },
+  ],
+  Figure: Corresponding,
+};
+
+/* ------------------------------------------------------------------ 2. alternate */
+
+const M = mid(Pt, Q);
+
+function Alternate() {
+  return (
+    <>
+      <Seg a={A} b={B} />
+      <Seg a={C} b={D} />
+      <Seg a={E} b={F} />
+      <Par a={A} b={Pt} at={0} n={1} />
+      <Par a={C} b={Q} at={0} n={1} />
+
+      <AngleArc v={Pt} a={B} b={Q} r={50} at={1} tone="coral" label="a" />
+      <AngleArc v={Q} a={C} b={Pt} r={50} at={2} tone="blue" label="b" />
+
+      <Morph
+        at={3}
+        from="rotate(0deg)"
+        to="rotate(180deg)"
+        origin={`${M[0]}px ${M[1]}px`}
+        dur={1.15}
+        opacity={0.85}
+      >
+        <AngleArc v={Pt} a={B} b={Q} r={50} at={0} tone="amber" w={3.4} showLabel={false} />
+      </Morph>
+      <Point p={M} at={3} r={2.6} tone="amber" />
+      <Label p={P(M[0] + 12, M[1] - 12)} at={3} size={11} mono italic={false} tone="amber">
+        旋轉 180°
+      </Label>
+
+      <Label p={P(380, 478)} at={4} size={24} tone="ink">
+        ∠BPQ = ∠CQP
+      </Label>
+
+      <Point p={A} label="A" at={0} dx={-8} dy={8} anchor="end" />
+      <Point p={B} label="B" at={0} dx={8} dy={8} />
+      <Point p={C} label="C" at={0} dx={-8} dy={10} anchor="end" />
+      <Point p={D} label="D" at={0} dx={8} dy={10} />
+      <Point p={E} label="E" at={0} dx={0} dy={-14} anchor="middle" />
+      <Point p={F} label="F" at={0} dx={0} dy={16} anchor="middle" />
+      <Point p={Pt} label="P" at={0} dx={-12} dy={-10} anchor="end" />
+      <Point p={Q} label="Q" at={0} dx={-12} dy={14} anchor="end" />
+    </>
+  );
+}
+
+const alternate: Scene = {
+  id: "alternate",
+  title: "Alternate angles",
+  zh: "內錯角",
+  caption: "繞 PQ 中點旋轉 180°，兩角重合",
+  steps: [
+    {
+      title: "給定圖形",
+      statement: "AB // CD，截線 EF 交兩線於 P、Q，形成 Z 字形的內錯角。",
+    },
+    {
+      title: "左上方的內角",
+      statement: "∠BPQ 在兩平行線之間、截線的右側。",
+    },
+    {
+      title: "右下方的內角",
+      statement: "∠CQP 在兩平行線之間、截線的左側，與 ∠BPQ 在截線的兩側。",
+    },
+    {
+      title: "半轉比較",
+      statement: "以 PQ 的中點為中心，把 ∠BPQ 旋轉 180°，兩條邊分別與 QC、QP 重合。",
+      note: "半轉（旋轉 180°）保持角的大小不變。",
+    },
+    {
+      title: "結論",
+      statement: "內錯角相等；反過來，若內錯角相等，則 AB // CD。",
+      reason: "alt. ∠s, AB // CD",
+    },
+  ],
+  Figure: Alternate,
+};
+
+/* ------------------------------------------------------------------ 3. interior */
+
+function Interior() {
+  return (
+    <>
+      <Seg a={A} b={B} />
+      <Seg a={C} b={D} />
+      <Seg a={E} b={F} />
+      <Par a={A} b={Pt} at={0} n={1} />
+      <Par a={C} b={Q} at={0} n={1} />
+
+      <AngleArc v={Pt} a={B} b={Q} r={44} at={1} tone="coral" label="a" />
+      <AngleArc v={Q} a={D} b={Pt} r={58} at={2} tone="blue" label="b" />
+      <AngleArc v={Q} a={C} b={Pt} r={36} at={3} tone="coral" label="a" labelR={52} />
+      <Arc d={arcPath(Q, 78, 180, 180)} at={4} tone="mint" w={1.5} />
+      <Label p={P(380, 478)} at={5} size={24} tone="ink">
+        a + b = 180°
+      </Label>
+
+      <Point p={A} label="A" at={0} dx={-8} dy={8} anchor="end" />
+      <Point p={B} label="B" at={0} dx={8} dy={8} />
+      <Point p={C} label="C" at={0} dx={-8} dy={10} anchor="end" />
+      <Point p={D} label="D" at={0} dx={8} dy={10} />
+      <Point p={E} label="E" at={0} dx={0} dy={-14} anchor="middle" />
+      <Point p={F} label="F" at={0} dx={0} dy={16} anchor="middle" />
+      <Point p={Pt} label="P" at={0} dx={-12} dy={-10} anchor="end" />
+      <Point p={Q} label="Q" at={0} dx={-12} dy={14} anchor="end" />
+    </>
+  );
+}
+
+const interior: Scene = {
+  id: "interior",
+  title: "Interior angles on the same side",
+  zh: "同旁內角",
+  caption: "C 字形的兩個內角互補",
+  steps: [
+    {
+      title: "給定圖形",
+      statement: "AB // CD，截線 PQ 與兩線交於 P、Q，形成 C 字形的同旁內角。",
+    },
+    {
+      title: "上方內角",
+      statement: "設 ∠BPQ = a。",
+    },
+    {
+      title: "下方內角",
+      statement: "設 ∠DQP = b。這兩個角都在截線的同一側。",
+    },
+    {
+      title: "借用內錯角",
+      statement: "由內錯角可知 ∠CQP = a。",
+      reason: "alt. ∠s, AB // CD",
+      note: "把 a 搬到 Q 點，就能與 b 直接相加。",
+    },
+    {
+      title: "直線上的鄰角",
+      statement: "∠CQP 與 ∠DQP 是直線 CD 上的鄰角，所以 ∠CQP + ∠DQP = 180°。",
+      reason: "adj. ∠s on st. line",
+    },
+    {
+      title: "結論",
+      statement: "代入得 a + b = 180°；同旁內角互補，反過來亦可用來判定平行。",
+      reason: "int. ∠s, AB // CD",
+    },
+  ],
+  Figure: Interior,
+};
+
+/* ------------------------------------------------------------------ 4. distance */
+
+const U1 = P(90, 180);
+const U2 = P(670, 180);
+const L1 = P(90, 380);
+const L2 = P(670, 380);
+const X1 = 250;
+const X2 = 520;
+
+function Distance() {
+  const p1 = P(X1, 180);
+  const p2 = P(X1, 380);
+  const q1 = P(X2, 180);
+  const q2 = P(X2, 380);
+  return (
+    <>
+      <Seg a={U1} b={U2} />
+      <Seg a={L1} b={L2} />
+      <Par a={P(120, 180)} b={P(240, 180)} at={0} n={1} />
+      <Par a={P(120, 380)} b={P(240, 380)} at={0} n={1} />
+
+      <Seg a={p1} b={p2} at={1} tone="blue" w={2.4} />
+      <RA v={p1} a={P(X1 + 40, 180)} b={p2} at={1} tone="blue" />
+      <RA v={p2} a={P(X1 + 40, 380)} b={p1} at={1} tone="blue" />
+      <Label p={P(X1 - 14, 280)} at={1} size={17} tone="blue">
+        h
+      </Label>
+
+      <Seg a={q1} b={q2} at={2} tone="blue" w={2.4} />
+      <RA v={q1} a={P(X2 + 40, 180)} b={q2} at={2} tone="blue" />
+      <RA v={q2} a={P(X2 + 40, 380)} b={q1} at={2} tone="blue" />
+      <Label p={P(X2 - 14, 280)} at={2} size={17} tone="blue">
+        h
+      </Label>
+
+      <Ticks a={p1} b={p2} at={3} n={1} tone="mint" size={9} w={2} />
+      <Ticks a={q1} b={q2} at={3} n={1} tone="mint" size={9} w={2} />
+
+      <Label p={P(380, 466)} at={3} size={22} tone="ink">
+        h = h
+      </Label>
+    </>
+  );
+}
+
+const distance: Scene = {
+  id: "distance",
+  title: "Distance between parallels",
+  zh: "平行線間的距離",
+  caption: "處處等距，才是平行",
+  steps: [
+    {
+      title: "兩條平行線",
+      statement: "AB // CD，» 記號表示兩線方向相同、永不相交。",
+    },
+    {
+      title: "作一條垂線",
+      statement: "在 AB 上任取一點，向 CD 作垂線，垂足處以直角記號標示。",
+      note: "垂線段長度 h 就是兩線之間的距離。",
+    },
+    {
+      title: "再作一條",
+      statement: "在另一個位置重複同樣的構造，得到另一條垂線段。",
+    },
+    {
+      title: "比較長度",
+      statement: "兩條垂線段等長（以相同刻度標示）：平行線之間的距離處處相等。",
+      reason: "定義 · distance between // lines",
+      note: "這個「處處等距」的性質，正是平行線在坐標幾何中斜率相同的原因。",
+    },
+  ],
+  Figure: Distance,
+};
+
+export const parallelScenes: Scene[] = [corresponding, alternate, interior, distance];
