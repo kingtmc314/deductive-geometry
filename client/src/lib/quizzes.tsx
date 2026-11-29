@@ -80,52 +80,54 @@ const PA = P(16, 52);
 const PB = P(324, 52);
 const PC = P(16, 150);
 const PD = P(324, 150);
-const PE = P(96, 16);
-const PF = P(244, 186);
-const PP = intersect(PA, PB, PE, PF);
-const PQ = intersect(PC, PD, PE, PF);
-
 function QParallel1() {
+  // transversal at 68° to the horizontal, so the drawn angles match the labels
+  const E = P(96, 16);
+  const F = P(164.7, 186);
+  const X = intersect(PA, PB, E, F);
+  const Y = intersect(PC, PD, E, F);
   return (
     <QFrame>
       <Seg a={PA} b={PB} />
       <Seg a={PC} b={PD} />
-      <Seg a={PE} b={PF} />
+      <Seg a={E} b={F} />
       <Par a={P(30, 52)} b={P(70, 52)} n={1} size={7} />
       <Par a={P(30, 150)} b={P(70, 150)} n={1} size={7} />
-      <AngleArc v={PP} a={PB} b={PQ} r={30} tone="coral" label="68°" />
-      <AngleArc v={PQ} a={PD} b={PP} r={30} tone="blue" label="?" />
+      <AngleArc v={X} a={PB} b={Y} r={30} tone="coral" label="68°" />
+      <AngleArc v={Y} a={PD} b={X} r={30} tone="blue" label="?" />
       <Point p={PA} label="A" dx={-6} dy={10} anchor="end" />
       <Point p={PB} label="B" dx={6} dy={10} />
       <Point p={PC} label="C" dx={-6} dy={12} anchor="end" />
       <Point p={PD} label="D" dx={6} dy={12} />
-      <Point p={PE} label="P" dx={0} dy={-8} anchor="middle" />
-      <Point p={PP} label="X" dx={-8} dy={-8} anchor="end" />
-      <Point p={PQ} label="Y" dx={-8} dy={12} anchor="end" />
+      <Point p={X} label="X" dx={-8} dy={-8} anchor="end" />
+      <Point p={Y} label="Y" dx={-8} dy={12} anchor="end" />
     </QFrame>
   );
 }
-
 function QParallel2() {
+  // corresponding angles of 80°, matching 3x−10 = 2x+20 = 80
+  const E = P(244, 16);
+  const F = P(214, 186);
+  const X = intersect(PA, PB, E, F);
+  const Y = intersect(PC, PD, E, F);
   return (
     <QFrame>
       <Seg a={PA} b={PB} />
       <Seg a={PC} b={PD} />
-      <Seg a={PE} b={PF} />
+      <Seg a={E} b={F} />
       <Par a={P(30, 52)} b={P(70, 52)} n={1} size={7} />
       <Par a={P(30, 150)} b={P(70, 150)} n={1} size={7} />
-      <AngleArc v={PP} a={PE} b={PB} r={26} tone="coral" label="3x−10°" labelR={58} />
-      <AngleArc v={PQ} a={PP} b={PD} r={26} tone="blue" label="2x+20°" labelR={58} />
+      <AngleArc v={X} a={E} b={PB} r={26} tone="coral" label="3x−10°" labelR={58} />
+      <AngleArc v={Y} a={X} b={PD} r={26} tone="blue" label="2x+20°" labelR={58} />
       <Point p={PA} label="A" dx={-6} dy={10} anchor="end" />
       <Point p={PB} label="B" dx={6} dy={10} />
       <Point p={PC} label="C" dx={-6} dy={12} anchor="end" />
       <Point p={PD} label="D" dx={6} dy={12} />
-      <Point p={PP} label="X" dx={-8} dy={-8} anchor="end" />
-      <Point p={PQ} label="Y" dx={-8} dy={12} anchor="end" />
+      <Point p={X} label="X" dx={10} dy={-6} />
+      <Point p={Y} label="Y" dx={-8} dy={12} anchor="end" />
     </QFrame>
   );
 }
-
 /* ------------------------------------------------------------------ triangle */
 
 function QTriangle1() {
