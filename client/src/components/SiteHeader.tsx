@@ -13,7 +13,7 @@ export function Logo({ small = false }: { small?: boolean }) {
           <path d="M5 12 A8 8 0 0 1 13 20" stroke="#F4553D" strokeWidth="1.9" strokeLinecap="round" />
         </svg>
       </span>
-      <span>
+      <span className="brand-text">
         <span className="brand-name">GeoProof</span>
         <span className="brand-sub">動幾何 · DSE</span>
       </span>
