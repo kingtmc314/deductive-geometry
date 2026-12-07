@@ -2,7 +2,11 @@
 
 **DSE 演繹幾何的動畫推導網站** — 九個課題、33 段逐步動畫、178 個推理步驟、18 題自測；33 段全部可拖動頂點及調校數值，圖形、角度與推導文字即時更新。
 
-🔗 **Live site:** https://kingtmc314.github.io/deductive-geometry/
+🔗 **GitHub Pages:** https://kingtmc314.github.io/deductive-geometry/
+
+▲ **Vercel:** https://deductive-geometry.vercel.app
+
+**GitHub repo:** https://github.com/kingtmc314/deductive-geometry
 
 ## 九個課題
 
@@ -42,7 +46,7 @@ pnpm build:static   # dist/public
 
 ## 部署
 
-`main` 保留原始碼；`gh-pages` 分支存放 `dist/public` 的建置輸出，GitHub Pages 由該分支發佈。Vite `base` 設為 `./`，所有資產使用相對路徑。
+`main` 保留原始碼；`gh-pages` 分支存放 `dist/public` 的建置輸出，GitHub Pages 由該分支發佈。Vercel 專案 `deductive-geometry` 連結同一個 GitHub repo 的 `main` 分支，使用 `vercel.json` 的 `build:static` → `dist/public` 設定，每次 push 自動部署。Vite `base` 設為 `./`，所有資產使用相對路徑。
 
 ## 課程界線
 
